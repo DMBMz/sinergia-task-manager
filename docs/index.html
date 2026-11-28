@@ -236,11 +236,19 @@
       --sheet-bg: #FFFFFF;
     }
 
+    /* =========================================================================
+       OLED DARK MODE COMPLETO & CONTRASTE ALTO
+       ========================================================================= */
     body.dark-mode {
+      --bg: #0B0F19 !important;
+      --surface: #131B2E !important;
+      --text: #F8FAFC !important;
+      --text-muted: #94A3B8 !important;
+      --border: #1E293B !important;
+      --primary-light: #1E293B !important;
       --bg-app: #0B0F19 !important;
       --bg-card: #131B2E !important;
       --text-main: #F8FAFC !important;
-      --text-muted: #94A3B8 !important;
       --border-main: #1E293B !important;
       --sheet-handle: #334155 !important;
       --sheet-bg: #131B2E !important;
@@ -248,27 +256,190 @@
       color: #F8FAFC !important;
     }
 
-    body.dark-mode .screen-view {
+    body.dark-mode .screen-view,
+    body.dark-mode #app,
+    body.dark-mode main {
       background-color: #0B0F19 !important;
       color: #F8FAFC !important;
     }
 
-    body.dark-mode .modal-card {
-      background-color: #131B2E !important;
+    /* Títulos e Textos Escuros -> Clarear para Branco / Alto Contraste */
+    body.dark-mode h1,
+    body.dark-mode h2,
+    body.dark-mode h3,
+    body.dark-mode h4,
+    body.dark-mode #dashGreeting,
+    body.dark-mode .greeting-title,
+    body.dark-mode strong[style*="color: #0F172A"],
+    body.dark-mode strong[style*="color:#0F172A"],
+    body.dark-mode [style*="color: #0F172A"],
+    body.dark-mode [style*="color:#0F172A"] {
       color: #F8FAFC !important;
-      border: 1px solid #1E293B !important;
     }
 
+    body.dark-mode [style*="color: #1E293B"],
+    body.dark-mode [style*="color:#1E293B"],
+    body.dark-mode [style*="color: #334155"],
+    body.dark-mode [style*="color:#334155"],
+    body.dark-mode [style*="color: #475569"],
+    body.dark-mode [style*="color:#475569"] {
+      color: #F1F5F9 !important;
+    }
+
+    body.dark-mode #dashCurrentDate {
+      color: #94A3B8 !important;
+    }
+
+    /* Cards de Tarefas no Dashboard */
     body.dark-mode .dash-task-item {
       background-color: #131B2E !important;
       border-color: #1E293B !important;
       color: #F8FAFC !important;
     }
+    body.dark-mode .dash-task-item strong {
+      color: #F8FAFC !important;
+    }
+    body.dark-mode .dash-task-item.completed {
+      background-color: #0F172A !important;
+      border-color: #1E293B !important;
+    }
+    body.dark-mode .dash-task-item.completed strong {
+      color: #64748B !important;
+    }
 
-    body.dark-mode input, body.dark-mode textarea, body.dark-mode select {
-      background-color: #0B0F19 !important;
+    /* Subtarefas dentro do Card */
+    body.dark-mode .dash-task-item div[style*="border-top: 1px dashed"] div {
+      background-color: #1E293B !important;
+      border-color: #334155 !important;
+    }
+    body.dark-mode .dash-task-item div[style*="border-top: 1px dashed"] span {
+      color: #E2E8F0 !important;
+    }
+
+    /* Cards Métricos (Concluídas, Pendentes, Atrasadas) */
+    body.dark-mode div[style*="grid-template-columns: repeat(3, 1fr)"] > div {
+      background-color: #131B2E !important;
+      border-color: #1E293B !important;
+    }
+    body.dark-mode div[style*="grid-template-columns: repeat(3, 1fr)"] span[style*="color: #64748B"] {
+      color: #CBD5E1 !important;
+    }
+
+    /* Barra de Sincronização / Status */
+    body.dark-mode .sync-bar {
+      background-color: #131B2E !important;
+      border-color: #1E293B !important;
+      color: #F8FAFC !important;
+    }
+
+    /* Banner AI Workload */
+    body.dark-mode div[style*="background: #EFF6FF"][style*="border-radius: 12px"] {
+      background-color: #131B2E !important;
+      border-color: #1E293B !important;
+    }
+    body.dark-mode #aiWorkloadText strong {
+      color: #93C5FD !important;
+    }
+    body.dark-mode #aiWorkloadText p {
+      color: #BFDBFE !important;
+    }
+
+    /* Botões de Ação do Topo */
+    body.dark-mode div[onclick*="openQRScannerModal"],
+    body.dark-mode #btnThemeToggleDash,
+    body.dark-mode div[onclick*="openNotificationCenter"],
+    body.dark-mode div[onclick*="openUserMenu"] {
+      background-color: #131B2E !important;
+      border-color: #1E293B !important;
+      color: #F8FAFC !important;
+    }
+    body.dark-mode svg.svg-icon[stroke="#475569"] {
+      stroke: #CBD5E1 !important;
+    }
+
+    /* Input de busca e chips de filtro */
+    body.dark-mode .task-search-input-wrapper {
+      background-color: #131B2E !important;
+      border-color: #1E293B !important;
+    }
+    body.dark-mode .task-search-input,
+    body.dark-mode input,
+    body.dark-mode textarea,
+    body.dark-mode select {
+      background-color: #131B2E !important;
       color: #F8FAFC !important;
       border-color: #334155 !important;
+    }
+    body.dark-mode .task-search-input::placeholder,
+    body.dark-mode input::placeholder,
+    body.dark-mode textarea::placeholder {
+      color: #64748B !important;
+    }
+    body.dark-mode .quick-chip {
+      background-color: #131B2E !important;
+      color: #94A3B8 !important;
+      border-color: #1E293B !important;
+    }
+    body.dark-mode .quick-chip.active {
+      background-color: #2563EB !important;
+      color: #FFFFFF !important;
+      border-color: #2563EB !important;
+    }
+    body.dark-mode .btn-filter-trigger {
+      background-color: #131B2E !important;
+      color: #F8FAFC !important;
+      border-color: #1E293B !important;
+    }
+
+    /* Botão rápido + Adicionar tarefa */
+    body.dark-mode button[onclick*="create-task"] {
+      background-color: #131B2E !important;
+      border-color: #334155 !important;
+      color: #60A5FA !important;
+    }
+
+    /* Insights do Projeto card */
+    body.dark-mode div[onclick*="project-planning"][style*="border-radius: 12px"] {
+      background-color: #131B2E !important;
+      border-color: #1E293B !important;
+    }
+    body.dark-mode div[onclick*="project-planning"] strong {
+      color: #F8FAFC !important;
+    }
+    body.dark-mode div[onclick*="project-planning"] p {
+      color: #94A3B8 !important;
+    }
+
+    /* Barra Inferior (Bottom Nav) */
+    body.dark-mode .bottom-nav {
+      background-color: #131B2E !important;
+      border-color: #1E293B !important;
+      box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.4) !important;
+    }
+    body.dark-mode .nav-item {
+      color: #94A3B8 !important;
+    }
+    body.dark-mode .nav-item.active {
+      color: #38BDF8 !important;
+    }
+
+    /* Modais e Bottom Sheets */
+    body.dark-mode .modal-card {
+      background-color: #131B2E !important;
+      color: #F8FAFC !important;
+      border-color: #1E293B !important;
+    }
+    body.dark-mode .modal-card h2,
+    body.dark-mode .modal-card h3,
+    body.dark-mode .modal-card strong,
+    body.dark-mode .modal-card label {
+      color: #F8FAFC !important;
+    }
+    body.dark-mode .modal-card div[style*="background: #F8FAFC"],
+    body.dark-mode .modal-card div[style*="background:#F8FAFC"],
+    body.dark-mode .modal-card div[style*="background: #F1F5F9"] {
+      background-color: #0B0F19 !important;
+      border-color: #1E293B !important;
     }
 
     /* Bottom Sheets no Mobile com Drag Handle */
@@ -311,7 +482,6 @@
       pointer-events: none;
       z-index: 99999;
     }
-
 
     /* Modal Genérico */
     .modal-overlay.active { display: flex !important; }
@@ -5804,8 +5974,8 @@
            </button>`;
 
       const titleStyle = isCompleted
-        ? 'font-size: 13px; color: #64748B; text-decoration: line-through;'
-        : 'font-size: 13px; color: #1E293B;';
+        ? 'font-size: 13px; color: var(--text-muted); text-decoration: line-through;'
+        : 'font-size: 13px; color: var(--text);';
 
       const pDisplay = normalizePriorityToDisplay(task.priority);
       const { bg: cardPBg, col: cardPCol } = getPriorityColors(pDisplay);
