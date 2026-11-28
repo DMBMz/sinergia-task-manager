@@ -1711,6 +1711,9 @@
                 <strong id="detailAssigneeName" style="color: #1D4ED8; font-size: 11px;">Membro</strong>
               </div>
             </div>
+
+            <!-- Última modificação por (Registro de auditoria e transparência) -->
+            <div id="detailLastModifierContainer" style="display: none; padding-top: 6px; border-top: 1px dashed #F1F5F9;"></div>
           </div>
 
           <!-- Sprint 2 Onda 3 (#23 FE-22.3 & #32 FE-13.3): Aceite/Recusa de Atribuição e Status de Recorrência/Rodízio -->
@@ -4170,18 +4173,10 @@
                 parsed.userAvatars[String(t.assignee).trim().toLowerCase()] = photo;
               }
 
-              // Auto-correção: substitui "Equipe" pelo nome real do usuário logado se ele for o único ou criador
-              const currentUserName = (parsed.currentUser && parsed.currentUser.name && parsed.currentUser.name.trim()) ? parsed.currentUser.name.trim() : null;
-              if (currentUserName) {
-                if (t.assignee === 'Equipe' || t.assigneeName === 'Equipe' || !t.assignee) {
-                  t.assignee = currentUserName;
-                  t.assigneeName = currentUserName;
-                  cleanedHeavyAvatars = true;
-                }
-                if (t.creatorName === 'Equipe' || !t.creatorName) {
-                  t.creatorName = currentUserName;
-                  cleanedHeavyAvatars = true;
-                }
+              // O Criador da tarefa é 100% IMUTÁVEL: nunca deve ser sobrescrito pelo usuário logado que está lendo o DB
+              if (t.creatorName === 'Equipe' || !t.creatorName) {
+                t.creatorName = (t.createdByName || t.assigneeName || 'Criador Original');
+                cleanedHeavyAvatars = true;
               }
             });
           }
@@ -5435,9 +5430,9 @@
             t.assigneeAvatar = resolved;
           }
         }
-        if (!t.creatorName && db.currentUser) {
-          t.creatorName = db.currentUser.name || 'Davi';
-          t.createdById = db.currentUser.id || 'user-davi-001';
+        if (!t.creatorName) {
+          t.creatorName = t.assigneeName || t.assignee || 'Criador Original';
+          t.createdById = t.createdById || t.assigneeId || 'user-anon';
         }
         if (t.creatorName) {
           const cResolved = resolveUserPhoto(t.creatorName, t.creatorAvatar);
@@ -6446,14 +6441,40 @@
       if (avatarEl) avatarEl.src = resolveUserPhoto(assigneeName, task.avatar || task.assigneeAvatar);
 
       // Criador da Tarefa (Fixo e Imutável - exibição apenas nos detalhes da tarefa)
-      const currentUserName = db.currentUser ? (db.currentUser.name || 'Davi') : 'Davi';
-      const creatorName = task.creatorName || (task.creator ? task.creator.name : null) || (task.createdById === db.currentUser?.id ? currentUserName : (task.assignee || currentUserName));
+      const creatorName = task.creatorName || (task.creator ? task.creator.name : null) || 'Criador Original';
       const creatorAvatar = resolveUserPhoto(creatorName, task.creatorAvatar || (task.creator ? task.creator.avatarUrl : null));
 
       const creatorNameEl = document.getElementById('detailCreatorName');
       if (creatorNameEl) creatorNameEl.innerText = creatorName;
       const creatorAvatarEl = document.getElementById('detailCreatorAvatar');
       if (creatorAvatarEl) creatorAvatarEl.src = creatorAvatar;
+
+      // Registro de Última Modificação
+      const modifierContainer = document.getElementById('detailLastModifierContainer');
+      if (modifierContainer) {
+        const modName = task.updatedByName || task.lastModifiedByName || null;
+        if (modName && modName.trim() && modName !== creatorName) {
+          const modAvatar = resolveUserPhoto(modName, task.updatedByAvatar || null);
+          const modTime = task.updatedAt ? new Date(task.updatedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+          const modDate = task.updatedAt ? new Date(task.updatedAt).toLocaleDateString('pt-BR') : '';
+          modifierContainer.innerHTML = `
+            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px;">
+              <span style="color: #64748B; display: inline-flex; align-items: center; gap: 6px;">
+                <svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2.2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+                Modificada por:
+              </span>
+              <div style="display: flex; align-items: center; gap: 6px; background: #FFFBEB; border: 1px solid #FDE68A; padding: 2px 8px; border-radius: 9999px;">
+                <img src="${modAvatar}" style="width: 18px; height: 18px; border-radius: 50%; object-fit: cover; border: 1px solid #FCD34D;">
+                <strong style="color: #92400E; font-size: 11px;">${escapeHtml(modName)}</strong>
+                <span style="font-size: 9px; color: #B45309;">(${modDate} ${modTime})</span>
+              </div>
+            </div>
+          `;
+          modifierContainer.style.display = 'block';
+        } else {
+          modifierContainer.style.display = 'none';
+        }
+      }
 
       // 1. Tags da Tarefa
       const tagsContainer = document.getElementById('detailTaskTagsContainer');
@@ -6915,9 +6936,9 @@
       // Exibe Criador Original Imutável no Modal de Edição
       const creatorNameEl = document.getElementById('editFullTaskCreatorName');
       const creatorAvatarEl = document.getElementById('editFullTaskCreatorAvatar');
-      const curCreatorName = task.creatorName || (task.creator ? task.creator.name : null) || (task.createdById === db.currentUser?.id ? user.name : (task.assignee || user.name || 'Davi'));
+      const curCreatorName = task.creatorName || (task.creator ? task.creator.name : null) || 'Criador Original';
       const curCreatorAvatar = resolveUserPhoto(curCreatorName, task.creatorAvatar || (task.creator ? task.creator.avatarUrl : null));
-      if (creatorNameEl) creatorNameEl.innerText = curCreatorName;
+      if (creatorNameEl) creatorNameEl.innerText = `${curCreatorName} (Fixo)`;
       if (creatorAvatarEl) creatorAvatarEl.src = curCreatorAvatar;
 
       // Prazo (data e hora locais sem deslocamento UTC)
@@ -7099,12 +7120,18 @@
         db.userAvatars[newAssignee.trim().toLowerCase()] = resolvedAssigneeAvatar;
       }
 
-      // Preservar Imutabilidade do Criador da Tarefa
+      // Preservar Imutabilidade do Criador da Tarefa e Registrar Quem Editou
       if (!task.creatorName) {
-        task.creatorName = db.currentUser ? (db.currentUser.name || 'Davi') : 'Davi';
-        task.createdById = db.currentUser ? (db.currentUser.id || 'user-davi-001') : 'user-davi-001';
+        task.creatorName = 'Criador Original';
+        task.createdById = task.createdById || 'user-anon';
         task.creatorAvatar = resolveUserPhoto(task.creatorName);
       }
+
+      // Registro permanente de auditoria: quem modificou a tarefa
+      task.updatedById = db.currentUser ? db.currentUser.id : null;
+      task.updatedByName = db.currentUser ? db.currentUser.name : 'Membro';
+      task.updatedByAvatar = db.currentUser ? (db.currentUser.avatar || db.currentUser.avatarUrl) : null;
+      task.updatedAt = new Date().toISOString();
 
       if (dateVal) {
         task.dueDateIso = `${dateVal}T${timeVal.length === 5 ? timeVal + ':00' : timeVal}`;
@@ -7142,7 +7169,10 @@
           effortHours: task.effortHours,
           dueDate: task.dueDateIso,
           version: task.version - 1,
-          userId: db.currentUser?.id || 'me'
+          userId: db.currentUser?.id || 'me',
+          updatedById: db.currentUser?.id || null,
+          updatedByName: db.currentUser?.name || null,
+          updatedByAvatar: db.currentUser?.avatar || null
         })
       }).then(async res => {
         if (res.ok) {
@@ -8411,11 +8441,11 @@
 
         const db = getDB();
         const currentTeam = db.currentTeam || 'Meu Time';
-        const user = db.currentUser || { name: 'Davi', avatar: DEFAULT_PLACEHOLDER_AVATAR };
+        const user = db.currentUser || { id: 'user-anon', name: 'Membro do Time', avatar: DEFAULT_PLACEHOLDER_AVATAR };
         
         let selectedAssignee = assigneeSelect && assigneeSelect.value ? assigneeSelect.value : user.name;
         if (!selectedAssignee || selectedAssignee.trim() === '') {
-          selectedAssignee = user.name || 'Davi';
+          selectedAssignee = user.name || 'Membro do Time';
         }
 
         const targetDueDate = dateVal ? new Date(`${dateVal}T12:00:00`) : new Date();
@@ -8442,9 +8472,9 @@
         const assigneeCandidate = assigneeObj ? (assigneeObj.avatarUrl || assigneeObj.avatar) : null;
         const assigneeAvatar = resolveUserPhoto(selectedAssignee, assigneeCandidate);
 
-        // Criador fixo da tarefa (imutável - quem a criou)
-        const creatorId = user.id || 'user-davi-001';
-        const creatorName = user.name || 'Davi';
+        // Criador fixo e 100% IMUTÁVEL da tarefa (quem a criou)
+        const creatorId = user.id || ('user-' + Date.now());
+        const creatorName = user.name || 'Criador';
         const creatorAvatar = resolveUserPhoto(creatorName, user.avatar || user.avatarUrl);
 
         const newTask = {
@@ -9946,9 +9976,12 @@
                 : (isCustomAvatar(localAvatar) ? localAvatar : (serverAvatar || localAvatar));
               const avatar = resolveUserPhoto(assignee, effectivePhoto);
               const localCreator = (localTask && localTask.creatorName && localTask.creatorName !== 'Equipe') ? localTask.creatorName : null;
-              const creatorName = st.creatorName || (st.creator ? st.creator.name : null) || localCreator || (st.createdById === db.currentUser?.id ? myName : (assignee && assignee !== 'Equipe' ? assignee : myName));
-              const creatorAvatar = resolveUserPhoto(creatorName, st.creatorAvatar || (st.creator ? st.creator.avatarUrl : null));
-              const createdById = st.createdById || (st.creator ? st.creator.id : null) || db.currentUser?.id || 'user-davi-001';
+              const localCreatorId = (localTask && localTask.createdById) ? localTask.createdById : null;
+              const localCreatorAvatar = (localTask && localTask.creatorAvatar) ? localTask.creatorAvatar : null;
+
+              const creatorName = localCreator || st.creatorName || (st.creator ? st.creator.name : null) || (st.assigneeName && st.assigneeName !== 'Equipe' ? st.assigneeName : 'Criador Original');
+              const createdById = localCreatorId || st.createdById || (st.creator ? st.creator.id : null) || 'user-anon';
+              const creatorAvatar = resolveUserPhoto(creatorName, localCreatorAvatar || st.creatorAvatar || (st.creator ? st.creator.avatarUrl : null));
 
               if (localIndex === -1) {
                 // Nova tarefa criada por outro usuário no time!
@@ -10030,6 +10063,10 @@
                     lt.creatorName = creatorName;
                     lt.creatorAvatar = creatorAvatar;
                   }
+                  if (st.updatedByName) lt.updatedByName = st.updatedByName;
+                  if (st.updatedById) lt.updatedById = st.updatedById;
+                  if (st.updatedByAvatar) lt.updatedByAvatar = st.updatedByAvatar;
+                  if (st.updatedAt) lt.updatedAt = st.updatedAt;
                   if ((st.dueDate || st.dueDateIso) && (!lt.dueDateIso || (st.version && st.version > (lt.version || 1)))) {
                     const rawEffectiveDue = st.dueDateIso || st.dueDate;
                     const effectiveDue = normalizeLocalDueDateIso(rawEffectiveDue);
@@ -13616,7 +13653,7 @@
         conditionsJson: payload.conditionsJson,
         actionsJson: payload.actionsJson,
         isActive: true,
-        createdById: db.currentUser?.id || 'user-davi-001',
+        createdById: db.currentUser?.id || 'user-me',
         createdAt: new Date().toISOString()
       };
 
@@ -13922,7 +13959,7 @@
       const complexity = calculateTaskComplexityScore(task);
       const db = getDB();
       const currentUser = db.currentUser || { id: 'me', name: 'Usuário', role: 'ADMIN' };
-      const isManager = currentUser.role === 'ADMIN' || currentUser.role === 'GESTOR' || currentUser.name === 'Davi' || task.createdById === currentUser.id;
+      const isManager = currentUser.role === 'ADMIN' || currentUser.role === 'GESTOR' || task.createdById === currentUser.id;
 
       // Status de Aprovação
       const approval = task.approvalStatus || 'PENDING';

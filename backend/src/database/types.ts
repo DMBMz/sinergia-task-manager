@@ -146,6 +146,9 @@ export interface Task {
   creatorName?: string | null;
   creatorAvatar?: string | null;
   creator?: { id: string; name: string; avatarUrl?: string } | null;
+  updatedById?: string | null;
+  updatedByName?: string | null;
+  updatedByAvatar?: string | null;
   assigneeAvatar?: string | null;
   avatar?: string | null;
   createdAt: Date;

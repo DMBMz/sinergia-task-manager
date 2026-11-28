@@ -113,8 +113,8 @@ export class TasksController {
       assignee,
       avatar: avatar || assigneeAvatar || null,
       assigneeAvatar: assigneeAvatar || avatar || null,
-      createdById: createdById || (req as any).user?.id || 'user-davi-001',
-      creatorName: creatorName || (req as any).user?.name || 'Davi Marinho',
+      createdById: createdById || (req as any).user?.id || 'user-unknown',
+      creatorName: creatorName || (req as any).user?.name || 'Criador',
       creatorAvatar: creatorAvatar || (req as any).user?.avatarUrl || null,
       subtasks,
       tags,
@@ -170,7 +170,12 @@ export class TasksController {
     }
 
     // US06: Lock Otimista & Bloqueio Simultâneo
-    const result = repository.updateTask(id, Number(version), updateData);
+    const result = repository.updateTask(id, Number(version), {
+      ...updateData,
+      updatedById: (req as any).user?.id || (req.body as any).updatedById || (req.body as any).userId,
+      updatedByName: (req as any).user?.name || (req.body as any).updatedByName || (req.body as any).userName,
+      updatedByAvatar: (req as any).user?.avatarUrl || (req.body as any).updatedByAvatar
+    });
 
     if (result.locked) {
       return res.status(423).json({

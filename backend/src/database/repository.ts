@@ -77,7 +77,10 @@ export class AppRepository {
           });
         }
       }
-      const dbTasks = await prisma.task.findMany({ where: { deletedAt: null } });
+      const dbTasks = await prisma.task.findMany({ 
+        where: { deletedAt: null },
+        include: { creator: true, assignee: true }
+      });
       for (const t of dbTasks) {
         if (!this.tasks.has(t.id)) {
           const proj = this.projects.get(t.projectId);
@@ -93,6 +96,12 @@ export class AppRepository {
             projectId: t.projectId,
             team: proj?.name || 'Meu Time',
             assigneeId: t.assigneeId,
+            assigneeName: (t as any).assignee?.name || null,
+            assigneeAvatar: (t as any).assignee?.avatarUrl || null,
+            createdById: t.createdById,
+            creatorName: (t as any).creator?.name || null,
+            creatorAvatar: (t as any).creator?.avatarUrl || null,
+            creator: (t as any).creator ? { id: (t as any).creator.id, name: (t as any).creator.name, avatarUrl: (t as any).creator.avatarUrl } : null,
             parentTaskId: t.parentTaskId,
             version: t.version,
             createdAt: t.createdAt,
@@ -500,8 +509,8 @@ export class AppRepository {
       team: data.team || this.projects.get(projectId)?.name || 'Meu Time',
       assigneeId: data.assigneeId || null,
       assigneeName: data.assigneeName || (typeof (data as any).assignee === 'string' ? (data as any).assignee : null),
-      createdById: (data as any).createdById || ((data as any).creator ? (data as any).creator.id : null) || 'user-davi-001',
-      creatorName: (data as any).creatorName || ((data as any).creator ? (data as any).creator.name : null) || 'Davi Marinho',
+      createdById: (data as any).createdById || ((data as any).creator ? (data as any).creator.id : null) || 'user-unknown',
+      creatorName: (data as any).creatorName || ((data as any).creator ? (data as any).creator.name : null) || 'Criador',
       creatorAvatar: (data as any).creatorAvatar || ((data as any).creator ? (data as any).creator.avatarUrl : null) || null,
       assigneeAvatar: (data as any).assigneeAvatar || (data as any).avatar || null,
       avatar: (data as any).avatar || (data as any).assigneeAvatar || null,
@@ -635,9 +644,9 @@ export class AppRepository {
 
     const assignee = task.assigneeId ? this.users.get(task.assigneeId) : (task.assigneeName ? Array.from(this.users.values()).find(u => u.name.toLowerCase() === task.assigneeName!.toLowerCase()) : null);
     const creatorUser = (task as any).createdById ? this.users.get((task as any).createdById) : null;
-    const creatorName = (task as any).creatorName || creatorUser?.name || 'Davi Marinho';
+    const creatorName = (task as any).creatorName || creatorUser?.name || 'Criador';
     const creatorAvatar = (task as any).creatorAvatar || creatorUser?.avatarUrl || null;
-    const creator = creatorUser ? { id: creatorUser.id, name: creatorUser.name, avatarUrl: creatorUser.avatarUrl } : { id: (task as any).createdById || 'user-davi-001', name: creatorName, avatarUrl: creatorAvatar };
+    const creator = creatorUser ? { id: creatorUser.id, name: creatorUser.name, avatarUrl: creatorUser.avatarUrl } : { id: (task as any).createdById || 'user-unknown', name: creatorName, avatarUrl: creatorAvatar };
 
     const project = this.projects.get(task.projectId);
     const team = task.team || project?.name || 'Meu Time';
@@ -650,10 +659,13 @@ export class AppRepository {
       dueDate: isoDue || (task as any).dueDate || null,
       dueDateIso: isoDue || (task as any).dueDateIso || null,
       team,
-      createdById: (task as any).createdById || (creatorUser ? creatorUser.id : 'user-davi-001'),
+      createdById: (task as any).createdById || (creatorUser ? creatorUser.id : 'user-unknown'),
       creatorName,
       creatorAvatar,
       creator,
+      updatedById: (task as any).updatedById || null,
+      updatedByName: (task as any).updatedByName || null,
+      updatedByAvatar: (task as any).updatedByAvatar || null,
       avatar: (((task as any).avatar && !(task as any).avatar.includes('api.dicebear.com/7.x/avataaars')) || (task.assigneeAvatar && !task.assigneeAvatar.includes('api.dicebear.com/7.x/avataaars')))
         ? ((task as any).avatar || task.assigneeAvatar)
         : ((assignee?.avatarUrl && !assignee.avatarUrl.includes('api.dicebear.com/7.x/avataaars')) ? assignee.avatarUrl : ((task as any).avatar || task.assigneeAvatar || assignee?.avatarUrl || null)),
@@ -898,6 +910,10 @@ export class AppRepository {
       creatorName: existing.creatorName,
       creatorAvatar: existing.creatorAvatar,
       creator: existing.creator,
+      // Registro de quem realizou a modificação (sem alterar o criador imutável)
+      updatedById: (data as any).updatedById || (cleanData as any).updatedById || (data as any).userId || (existing as any).updatedById || null,
+      updatedByName: (data as any).updatedByName || (cleanData as any).updatedByName || (data as any).userName || (existing as any).updatedByName || null,
+      updatedByAvatar: (data as any).updatedByAvatar || (cleanData as any).updatedByAvatar || (existing as any).updatedByAvatar || null,
       priority: (cleanData as any).priority !== undefined ? normalizePriority((cleanData as any).priority) : existing.priority,
       dueDate: parsedDue !== undefined ? parsedDue : existing.dueDate,
       ...(preservedUpdateDueIso ? { dueDateIso: preservedUpdateDueIso } : {}),
@@ -1586,8 +1602,8 @@ export class AppRepository {
       id,
       projectId: data.projectId || 'proj-sinergia-001',
       taskId: data.taskId || null,
-      userId: data.userId || 'user-davi-001',
-      userName: data.userName || 'Davi Marinho',
+      userId: data.userId || 'user-anon',
+      userName: data.userName || 'Membro do Time',
       userAvatar: data.userAvatar || null,
       actionType: data.actionType || 'UPDATE',
       detailsJson: data.detailsJson || null,
@@ -1609,8 +1625,8 @@ export class AppRepository {
       id,
       projectId: data.projectId || null,
       taskId: data.taskId || null,
-      userId: data.userId || 'user-davi-001',
-      userName: data.userName || 'Davi Marinho',
+      userId: data.userId || 'user-anon',
+      userName: data.userName || 'Membro do Time',
       ipAddress: data.ipAddress || '127.0.0.1',
       accessType: data.accessType || 'VIEW',
       details: data.details || null,
