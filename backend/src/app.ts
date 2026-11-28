@@ -14,6 +14,8 @@ import { prisma } from './database/prisma';
 import { planningController } from './modules/planning/planning.controller';
 import { capacityController } from './modules/capacity/capacity.controller';
 import { automationsController } from './modules/automations/automation.controller';
+import { analyticsController } from './modules/analytics/analytics.controller';
+import { projectsController } from './modules/projects/projects.controller';
 
 export function createApp() {
   const app = express();
@@ -81,6 +83,60 @@ export function createApp() {
   app.patch('/api/v1/automations/:id/toggle', (req, res) => automationsController.toggle(req, res));
   app.delete('/api/v1/automations/:id', (req, res) => automationsController.remove(req, res));
   app.post('/api/v1/automations/evaluate', (req, res) => automationsController.evaluate(req, res));
+
+  // ==========================================
+  // SPRINT 3 ONDA 2: MOTORES ANALÍTICOS, GESTÃO E INTELIGÊNCIA
+  // ==========================================
+  // US36 (BE-36.1): Índice de Complexidade Multivariável da Tarefa
+  app.get('/api/v1/analytics/complexity/:taskId', (req, res) => analyticsController.getTaskComplexity(req, res));
+
+  // US25 (BE-25.2): Cálculo Financeiro e Orçamento do Projeto
+  app.get('/api/v1/analytics/finances/:projectId?', (req, res) => analyticsController.getProjectFinances(req, res));
+
+  // US28 (BE-28.1): Métricas de Produtividade e Ranking Anônimo com Opt-Out
+  app.get('/api/v1/analytics/productivity/:projectId?', (req, res) => analyticsController.getProductivity(req, res));
+
+  // US29 (BE-29.2): Detecção de Fadiga e Alertas de Burnout
+  app.get('/api/v1/analytics/fatigue/:userId', (req, res) => analyticsController.getFatigue(req, res));
+
+  // US30 (BE-30.1): Priorização Dinâmica Reativa da Lista
+  app.get('/api/v1/analytics/prioritized/:projectId?', (req, res) => analyticsController.getDynamicPrioritized(req, res));
+
+  // US31 (BE-31.1): Previsão Runway e Recursos Necessários
+  app.get('/api/v1/analytics/runway/:projectId?', (req, res) => analyticsController.getRunway(req, res));
+
+  // US24 (BE-24.2): Modelos de Projetos e Presets de Tarefas Rápidas
+  app.get('/api/v1/projects/templates', (req, res) => projectsController.listTemplates(req, res));
+  app.post('/api/v1/projects/templates', (req, res) => projectsController.createTemplate(req, res));
+  app.post('/api/v1/projects/templates/:templateId/instantiate', (req, res) => projectsController.instantiateTemplate(req, res));
+  app.get('/api/v1/projects/presets', (req, res) => projectsController.listPresets(req, res));
+  app.post('/api/v1/projects/presets', (req, res) => projectsController.createPreset(req, res));
+
+  // US26 (BE-26.2): Status Customizados e Arquivamento de Tarefas
+  app.get('/api/v1/projects/custom-statuses', (req, res) => projectsController.listCustomStatuses(req, res));
+  app.post('/api/v1/projects/custom-statuses', (req, res) => projectsController.createCustomStatus(req, res));
+  app.delete('/api/v1/projects/custom-statuses/:id', (req, res) => projectsController.deleteCustomStatus(req, res));
+  app.post('/api/v1/tasks/:taskId/archive', (req, res) => projectsController.archiveTask(req, res));
+  app.get('/api/v1/projects/archived', (req, res) => projectsController.listArchivedTasks(req, res));
+
+  // US27 (BE-27.2): Feed de Atividades e Logs de Auditoria
+  app.get('/api/v1/projects/activity-feed/:projectId?', (req, res) => projectsController.getActivityFeed(req, res));
+  app.get('/api/v1/audit/logs', (req, res) => projectsController.getAuditLogs(req, res));
+
+  // US29 (BE-29.2): Metas Pessoais
+  app.get('/api/v1/users/:userId/goals', (req, res) => projectsController.getUserGoals(req, res));
+  app.post('/api/v1/users/goals', (req, res) => projectsController.setUserGoal(req, res));
+
+  // US34 (BE-34.2): Condições Externas e Sugestão de Duração de Reunião
+  app.get('/api/v1/tasks/:taskId/conditions', (req, res) => projectsController.getExternalConditions(req, res));
+  app.post('/api/v1/tasks/:taskId/conditions', (req, res) => projectsController.addExternalCondition(req, res));
+  app.patch('/api/v1/conditions/:id/toggle', (req, res) => projectsController.toggleExternalCondition(req, res));
+  app.post('/api/v1/planning/meetings/suggest-duration', (req, res) => projectsController.suggestMeetingDuration(req, res));
+
+  // US35 (BE-35.2): QuickNotes e Conversão para Tarefa
+  app.get('/api/v1/quick-notes', (req, res) => projectsController.getQuickNotes(req, res));
+  app.post('/api/v1/quick-notes', (req, res) => projectsController.createQuickNote(req, res));
+  app.post('/api/v1/quick-notes/:id/convert', (req, res) => projectsController.convertQuickNote(req, res));
 
   // US02: WatermelonDB Offline Delta Sync
   app.get('/api/v1/sync/pull', (req, res) => syncController.pull(req, res));

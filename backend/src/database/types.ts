@@ -7,6 +7,14 @@ export type AssignmentStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED';
 export type RecurrenceInterval = 'DAILY' | 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY' | 'SPRINT';
 export type AutomationTrigger = 'TASK_CREATED' | 'STATUS_CHANGED' | 'DEADLINE_APPROACHING' | 'OVERDUE' | 'ASSIGNED_TO_ME';
 
+export type ApprovalStatus = 'NONE' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
+export type CostType = 'FIXED' | 'HOURLY';
+export type ConditionType = 'SUPPLIER' | 'CLIENT' | 'BUDGET' | 'MATERIAL' | 'OTHER';
+export type AuditAccessType = 'VIEW' | 'EDIT' | 'EXPORT' | 'PERMISSION_CHANGE';
+export type ActivityActionType = 'CREATE' | 'UPDATE' | 'DELETE' | 'COMPLETE' | 'APPROVE' | 'REJECT' | 'COMMENT' | 'REORDER';
+export type GoalPeriod = 'DAILY' | 'WEEKLY' | 'MONTHLY';
+export type ReviewStatus = 'PENDING' | 'APPROVED' | 'CHANGES_REQUESTED';
+
 export interface User {
   id: string;
   name: string;
@@ -14,6 +22,9 @@ export interface User {
   avatarUrl?: string | null;
   fcmToken?: string | null;
   quietUntil?: Date | null;
+  burnoutThresholdHours?: number | null;
+  continuousWorkDays?: number | null;
+  lastRestDate?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,6 +34,11 @@ export interface Project {
   name: string;
   description?: string | null;
   color?: string | null;
+  icon?: string | null;
+  category?: string | null;
+  budget?: number | null;
+  isArchived?: boolean;
+  archivedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date | null;
@@ -95,6 +111,22 @@ export interface Task {
   assigneeName?: string | null;
   assignmentStatus?: AssignmentStatus;
   declinedReason?: string | null;
+  approvalStatus?: ApprovalStatus;
+  approvedById?: string | null;
+  approvedAt?: Date | null;
+  rejectionReason?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  locationName?: string | null;
+  locationRadius?: number | null;
+  costType?: CostType | null;
+  costRate?: number | null;
+  totalCost?: number | null;
+  isArchived?: boolean;
+  archivedAt?: Date | null;
+  customStatusId?: string | null;
+  complexityIndex?: number | null;
+  complexityLevel?: 'LOW' | 'MEDIUM' | 'HIGH' | null;
   isRecurring?: boolean;
   recurrenceInterval?: RecurrenceInterval | null;
   recurrenceEnd?: Date | null;
@@ -119,6 +151,129 @@ export interface Task {
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date | null;
+}
+
+export interface ProjectTemplate {
+  id: string;
+  name: string;
+  description?: string | null;
+  category?: string | null;
+  tasksJson: string;
+  createdById?: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface TaskPreset {
+  id: string;
+  title: string;
+  description?: string | null;
+  defaultEffort: number;
+  category?: string | null;
+  icon?: string | null;
+  createdAt: Date;
+}
+
+export interface CustomStatus {
+  id: string;
+  projectId: string;
+  name: string;
+  color: string;
+  icon?: string | null;
+  orderIndex: number;
+  isCompletedType: boolean;
+  createdAt: Date;
+}
+
+export interface ActivityLog {
+  id: string;
+  projectId: string;
+  taskId?: string | null;
+  userId: string;
+  userName: string;
+  userAvatar?: string | null;
+  actionType: ActivityActionType;
+  detailsJson?: string | null;
+  createdAt: Date;
+}
+
+export interface AccessAuditLog {
+  id: string;
+  projectId?: string | null;
+  taskId?: string | null;
+  userId: string;
+  userName: string;
+  ipAddress?: string | null;
+  accessType: AuditAccessType;
+  details?: string | null;
+  createdAt: Date;
+}
+
+export interface UserGoal {
+  id: string;
+  userId: string;
+  projectId?: string | null;
+  period: GoalPeriod;
+  targetCompletedTasks: number;
+  targetHours?: number | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface PeerReview {
+  id: string;
+  taskId: string;
+  reviewerId: string;
+  reviewerName: string;
+  status: ReviewStatus;
+  qualityRating: number;
+  deadlineRating: number;
+  executionRating: number;
+  feedbackText?: string | null;
+  createdAt: Date;
+}
+
+export interface Retrospective {
+  id: string;
+  projectId: string;
+  title: string;
+  whatWentWell: string;
+  whatCanImprove: string;
+  actionItemsJson: string;
+  conductedById: string;
+  conductedAt: Date;
+}
+
+export interface ExternalCondition {
+  id: string;
+  taskId: string;
+  description: string;
+  conditionType: ConditionType;
+  isMet: boolean;
+  dueDate?: Date | null;
+  metAt?: Date | null;
+  createdAt: Date;
+}
+
+export interface EstimationAccuracyLog {
+  id: string;
+  taskId: string;
+  userId: string;
+  estimatedHours: number;
+  actualHours: number;
+  varianceHours: number;
+  accuracyPercentage: number;
+  createdAt: Date;
+}
+
+export interface QuickNote {
+  id: string;
+  userId: string;
+  projectId?: string | null;
+  content: string;
+  isConverted: boolean;
+  convertedTaskId?: string | null;
+  createdAt: Date;
 }
 
 export interface Tag {

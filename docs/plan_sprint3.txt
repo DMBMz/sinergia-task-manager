@@ -1,0 +1,182 @@
+# 📋 Sinergia Task Manager — Planejamento Sequencial Sprint 3
+# Total: 46 Tarefas | 187 Horas de Esforço | 18 User Stories (US16-US20, US24-US36)
+
+Abaixo está o **planejamento de execução sequencial e ordenado** de todas as **46 tarefas da Sprint 3** (187 horas de esforço), estruturado do **1º item indispensável** até o **último item que pode ser concluído**.
+
+A ordenação foi desenhada para que **nenhum desenvolvedor fique bloqueado**: a camada de banco/schemas é resolvida primeiro, os serviços analíticos e motores de negócio de backend rodam logo em seguida, liberando as interfaces de frontend/mobile, e as integrações externas mais complexas (WebRTC, Calendar, GPS, Git, Cloud Backup) são encaixadas de forma progressiva e testável.
+
+---
+
+### 🗺️ Diagrama do Caminho Crítico (Sprint 3)
+
+```mermaid
+graph TD
+    subgraph ONDA 1: Fundação de Dados e Modelagem Relacional (26h)
+        T1[#1 DB-16.1: Aprovação de Tarefas]
+        T2[#2 DB-19.1: Geofencing GPS]
+        T3[#3 DB-24.1: Templates de Projetos]
+        T4[#4 DB-25.1: Gestão Financeira/Custos]
+        T5[#5 DB-26.1: Status Customizados & Arquivo]
+        T6[#6 DB-27.1: Auditoria & Histórico de Atividades]
+        T7[#7 DB-29.1: Metas Pessoais & Fadiga]
+        T8[#8 DB-33.1: Peer Review & Retrospectivas]
+        T9[#9 DB-34.1: Condições Externas & Acurácia]
+        T10[#10 DB-35.1: QuickNotes & Cores de Projetos]
+    end
+
+    subgraph ONDA 2: Motores Analíticos e Regras de Negócio (40h)
+        T11[#11 BE-36.1: Índice Complexidade Multivariável]
+        T4 --> T12[#12 BE-25.2: Motor de Cálculo Financeiro]
+        T5 --> T13[#13 BE-26.2: CRUD Status & Serviço Arquivamento]
+        T6 --> T14[#14 BE-27.2: Middleware Auditoria & Feed]
+        T15[#15 BE-28.1: Métricas Produtividade & Ranking]
+        T7 --> T16[#16 BE-29.2: Engine Detecção Fadiga & Metas]
+        T17[#17 BE-30.1: Priorização Dinâmica & Tempo Ocioso]
+        T18[#18 BE-31.1: Previsão Runway & Recursos]
+        T9 --> T19[#19 BE-34.2: Validador Condições & Duração Reunião]
+        T10 --> T20[#20 BE-35.2: Endpoints QuickNotes & Conversão]
+        T3 --> T21[#21 BE-24.2: Instanciação Templates Projetos]
+    end
+
+    subgraph ONDA 3: UIs de Produtividade, Dashboards e Mobile (44h)
+        T11 --> T22[#22 FE-36.2: Badge & Chips de Complexidade]
+        T12 --> T23[#23 FE-25.3: Dashboard Financeiro & Gráficos]
+        T13 --> T24[#24 FE-26.3: Configurador Status & Arquivados]
+        T14 --> T25[#25 FE-27.3: Feed Histórico & Auditoria]
+        T15 --> T26[#26 FE-28.2: Painel Produtividade & Ranking]
+        T16 --> T27[#27 FE-29.3: Metas no Perfil & Alertas Pausa]
+        T17 --> T28[#28 FE-30.2: Reordenação Dinâmica & Ocioso]
+        T18 --> T29[#29 FE-31.2: Gráfico Runway & Projeção Insumos]
+        T19 --> T30[#30 FE-34.3: Badges Condições & Duração Reunião]
+        T20 --> T31[#31 FE-35.3: Gaveta QuickNotes & Custom Projetos]
+        T21 --> T32[#32 FE-24.3: Biblioteca Templates Projetos 1-Click]
+    end
+
+    subgraph ONDA 4: Governança, PDF, Peer Review e Resumos (35h)
+        T1 --> T33[#33 BE-16.2: Endpoints Aprovação & Gerador PDF]
+        T33 --> T34[#34 FE-16.3: Interface Aprovação & Leitor PDF]
+        T8 --> T35[#35 BE-33.2: Rotas Peer Review & Retrospectivas]
+        T35 --> T36[#36 FE-33.3: Interface Peer Review & Retrospectiva]
+        T37[#37 BE-32.1: Serviço Resumo Diário & Digest Noturno]
+        T37 --> T38[#38 FE-32.2: Modal Fechamento Noturno]
+    end
+
+    subgraph ONDA 5: Integrações Externas, Multimídia e Nuvem (42h)
+        T39[#39 BE-18.1: Servidor Sinalização WebRTC Audio/Video]
+        T39 --> T40[#40 FE-18.2: Componente Flutuante Chamada WebRTC]
+        T41[#41 BE-17.1: Google Calendar API & Ingestão E-mails]
+        T41 --> T42[#42 FE-17.2: Tela Conexões Calendário & Conversor]
+        T2 --> T43[#43 FE-19.2: Monitor Localização GPS & Geofencing]
+        T44[#44 BE-20.1: Webhooks Git/GitHub Commits]
+        T45[#45 BE-20.2: Backup Nuvem Drive/Dropbox API]
+        T44 & T45 --> T46[#46 FE-20.3: Telas Integrações Git & Backup Nuvem]
+    end
+```
+
+---
+
+## 📋 Lista Mestra Sequencial de Tarefas (Do #1 ao #46)
+
+### 🌊 ONDA 1: Fundação de Dados e Modelagem Relacional (26 horas)
+*Objetivo: Criar todos os novos modelos relacionais no PostgreSQL/Prisma e mapear no WatermelonDB local.*
+
+| Ordem | ID da Task | US | Horas | Nome da Tarefa | Pré-requisito | Papel Recomendado |
+| :---: | :--- | :---: | :---: | :--- | :--- | :---: |
+| **#1** | **`DB-16.1`** | US16 | 2h | Modelar campos de aprovação de tarefas concluídas no Prisma | Nenhum | Database / Backend |
+| **#2** | **`DB-19.1`** | US19 | 3h | Modelar coordenadas geográficas e raio de geofencing na Tarefa | Nenhum | Database / Backend |
+| **#3** | **`DB-24.1`** | US24 | 3h | Modelar tabelas ProjectTemplate e TaskPreset no banco | Nenhum | Database / Backend |
+| **#4** | **`DB-25.1`** | US25 | 2h | Modelar campos de valor monetário (hora/fixo) e custo acumulado | Nenhum | Database / Backend |
+| **#5** | **`DB-26.1`** | US26 | 3h | Modelar tabela CustomStatus e atributo isArchived na Tarefa | Nenhum | Database / Backend |
+| **#6** | **`DB-27.1`** | US27 | 3h | Modelar entidades ActivityLog e AccessAuditLog no banco | Nenhum | Database / Backend |
+| **#7** | **`DB-29.1`** | US29 | 2h | Modelar metas individuais e limiares de fadiga/carga contínua | Nenhum | Database / Backend |
+| **#8** | **`DB-33.1`** | US33 | 3h | Modelar formulário de revisão de tarefas e sessões de retrospectiva | Nenhum | Database / Backend |
+| **#9** | **`DB-34.1`** | US34 | 3h | Modelar condições externas bloqueantes e log de acurácia de estimativas | Nenhum | Database / Backend |
+| **#10**| **`DB-35.1`** | US35 | 2h | Modelar entidade QuickNote e customizações visuais de projeto | Nenhum | Database / Backend |
+
+> **Marco 1 Atingido:** 100% dos esquemas relacionais da Sprint 3 prontos no banco e sincronizados.
+
+---
+
+### ⚙️ ONDA 2: Motores Analíticos, Algoritmos e Regras de Negócio de Backend (40 horas)
+*Objetivo: Implementar algoritmos de complexidade, cálculos financeiros, priorização dinâmica e previsões preditivas.*
+
+| Ordem | ID da Task | US | Horas | Nome da Tarefa | Pré-requisito | Papel Recomendado |
+| :---: | :--- | :---: | :---: | :--- | :--- | :---: |
+| **#11**| **`BE-36.1`** | US36 | 3h | Algoritmo de cálculo de índice de complexidade multivariável da tarefa | Nenhum | Backend |
+| **#12**| **`BE-25.2`** | US25 | 4h | Motor de cálculo financeiro e agregação de custo por membro/categoria | `#4 (DB-25.1)` | Backend |
+| **#13**| **`BE-26.2`** | US26 | 4h | CRUD de status customizados e serviço de arquivamento com busca | `#5 (DB-26.1)` | Backend |
+| **#14**| **`BE-27.2`** | US27 | 4h | Middleware de auditoria de acessos e rotas de feed cronológico | `#6 (DB-27.1)` | Backend |
+| **#15**| **`BE-28.1`** | US28 | 5h | Serviço analítico de métricas de produtividade e ranking anônimo | Nenhum | Backend |
+| **#16**| **`BE-29.2`** | US29 | 4h | Engine de detecção de fadiga e rastreador de metas pessoais | `#7 (DB-29.1)` | Backend |
+| **#17**| **`BE-30.1`** | US30 | 4h | Algoritmo de priorização dinâmica reativa e alocador de tempo ocioso | Nenhum | Backend |
+| **#18**| **`BE-31.1`** | US31 | 5h | Motor preditivo de conclusão de projeto (Runway) e previsão de recursos | Nenhum | Backend |
+| **#19**| **`BE-34.2`** | US34 | 4h | Serviço de validação de condições externas e recomendador de reuniões | `#9 (DB-34.1)` | Backend |
+| **#20**| **`BE-35.2`** | US35 | 4h | Endpoints de inbox rápida, conversão para tarefa e alerta de progresso | `#10 (DB-35.1)` | Backend |
+| **#21**| **`BE-24.2`** | US24 | 4h | Serviço de instanciação de modelos de projetos e catálogo de tarefas | `#3 (DB-24.1)` | Backend |
+
+> **Marco 2 Atingido:** Motores de cálculo analítico e endpoints de inteligência de negócio 100% operacionais.
+
+---
+
+### 📱 ONDA 3: UIs de Produtividade, Dashboards e Mobile (44 horas)
+*Objetivo: Construir as interfaces operacionais, gráficos e ferramentas interativas no aplicativo mobile.*
+
+| Ordem | ID da Task | US | Horas | Nome da Tarefa | Pré-requisito | Papel Recomendado |
+| :---: | :--- | :---: | :---: | :--- | :--- | :---: |
+| **#22**| **`FE-36.2`** | US36 | 3h | Badge visual de complexidade e chips explicativos na tela de tarefas | `#11 (BE-36.1)` | Mobile / Frontend |
+| **#23**| **`FE-25.3`** | US25 | 5h | Dashboard financeiro com gráficos de custo por membro e projeto | `#12 (BE-25.2)` | Mobile / Frontend |
+| **#24**| **`FE-26.3`** | US26 | 4h | Configurador de status (cores/ícones) e tela de itens arquivados | `#13 (BE-26.2)` | Mobile / Frontend |
+| **#25**| **`FE-27.3`** | US27 | 4h | Feed cronológico de atividades do projeto e log de auditoria | `#14 (BE-27.2)` | Mobile / Frontend |
+| **#26**| **`FE-28.2`** | US28 | 5h | Painel de produtividade interativo com ranking saudável e opt-out | `#15 (BE-28.1)` | Mobile / Frontend |
+| **#27**| **`FE-29.3`** | US29 | 4h | Card de metas diárias no perfil e alerta de sugestão de pausas | `#16 (BE-29.2)` | Mobile / Frontend |
+| **#28**| **`FE-30.2`** | US30 | 4h | Reordenação em tempo real da lista e sugestões pós-conclusão adiantada | `#17 (BE-30.1)` | Mobile / Frontend |
+| **#29**| **`FE-31.2`** | US31 | 4h | Gráfico de projeção diária de entrega e estimativa de insumos no painel | `#18 (BE-31.1)` | Mobile / Frontend |
+| **#30**| **`FE-34.3`** | US34 | 4h | Badges de condições externas e sugestão de duração ideal de reunião | `#19 (BE-34.2)` | Mobile / Frontend |
+| **#31**| **`FE-35.3`** | US35 | 4h | Gaveta de anotações rápidas com 1 toque e personalização de projetos | `#20 (BE-35.2)` | Mobile / Frontend |
+| **#32**| **`FE-24.3`** | US24 | 4h | Biblioteca visual de templates de projetos e tarefas rápidas com 1 clique | `#21 (BE-24.2)` | Mobile / Frontend |
+
+> **Marco 3 Atingido:** Todas as ferramentas interativas de produtividade e dashboards integrados na interface.
+
+---
+
+### 📑 ONDA 4: Governança, Aprovações, PDF, Peer Review e Resumos (35 horas)
+*Objetivo: Implementar os fluxos formais de prestação de contas, exportação de relatórios, revisão por pares e fechamento diário.*
+
+| Ordem | ID da Task | US | Horas | Nome da Tarefa | Pré-requisito | Papel Recomendado |
+| :---: | :--- | :---: | :---: | :--- | :--- | :---: |
+| **#33**| **`BE-16.2`** | US16 | 6h | Endpoints de fluxo de aprovação e gerador de relatórios em PDF | `#1 (DB-16.1)` | Backend |
+| **#34**| **`FE-16.3`** | US16 | 5h | Interface de aprovação pelo gestor e visualizador de relatório PDF | `#33 (BE-16.2)` | Mobile / Frontend |
+| **#35**| **`BE-33.2`** | US33 | 4h | Rotas de feedback de revisão por pares e repositório de retrospectivas | `#8 (DB-33.1)` | Backend |
+| **#36**| **`FE-33.3`** | US33 | 4h | Interface de peer review e sessão guiada de retrospectiva de projeto | `#35 (BE-33.2)` | Mobile / Frontend |
+| **#37**| **`BE-32.1`** | US32 | 4h | Serviço agendado de resumo diário por push/email e digest noturno | Nenhum | Backend |
+| **#38**| **`FE-32.2`** | US32 | 3h | Modal de fechamento noturno e confirmação do planejamento de amanhã | `#37 (BE-32.1)` | Mobile / Frontend |
+
+> **Marco 4 Atingido:** Governança e auditoria completas com PDFs e ciclo de feedback e retrospectivas ativos.
+
+---
+
+### 🌐 ONDA 5: Integrações Externas, Multimídia, Hardware e Nuvem (42 horas)
+*Objetivo: Conectar o Sinergia a serviços externos (Google Calendar, E-mails, WebRTC, GPS, Git/GitHub e Backups em nuvem).*
+
+| Ordem | ID da Task | US | Horas | Nome da Tarefa | Pré-requisito | Papel Recomendado |
+| :---: | :--- | :---: | :---: | :--- | :--- | :---: |
+| **#39**| **`BE-18.1`** | US18 | 6h | Servidor de sinalização WebRTC Node.js/Socket.io para áudio/vídeo | Nenhum | Backend |
+| **#40**| **`FE-18.2`** | US18 | 8h | Componente flutuante de chamada WebRTC diretamente na tarefa | `#39 (BE-18.1)` | Mobile / Frontend |
+| **#41**| **`BE-17.1`** | US17 | 6h | Serviço de integração com Google Calendar API e ingestão de e-mails | Nenhum | Backend |
+| **#42**| **`FE-17.2`** | US17 | 5h | Tela de conexões de calendário e conversor rápido de e-mail para tarefa | `#41 (BE-17.1)` | Mobile / Frontend |
+| **#43**| **`FE-19.2`** | US19 | 6h | Monitor de localização em background com lembretes push por proximidade | `#2 (DB-19.1)` | Mobile / Frontend |
+| **#44**| **`BE-20.1`** | US20 | 5h | Integração com webhooks do GitHub/GitLab para vínculo com commits | Nenhum | Backend |
+| **#45**| **`BE-20.2`** | US20 | 5h | Serviço de backup automático em nuvem (Google Drive e Dropbox API) | Nenhum | Backend |
+| **#46**| **`FE-20.3`** | US20 | 4h | Configurações de integração Git e tela de backups em nuvem | `#44, #45` | Mobile / Frontend |
+
+> **Marco 5 Atingido:** Sprint 3 100% finalizada com todas as 46 tarefas concluídas e o escopo total do produto entregue!
+
+---
+
+## 👥 Alocação Prática da Equipe por Trilhas Paralelas
+
+| Desenvolvedor | Sequência de Execução Pessoal |
+| :--- | :--- |
+| **Dev 1 — Backend / Database:** | `#1` ➡️ `#2` ➡️ `#3` ➡️ `#4` ➡️ `#5` ➡️ `#6` ➡️ `#7` ➡️ `#8` ➡️ `#9` ➡️ `#10` ➡️ `#11` ➡️ `#12` ➡️ `#13` ➡️ `#14` ➡️ `#33` ➡️ `#35` ➡️ `#44` ➡️ `#45` |
+| **Dev 2 — Mobile / Frontend:** | `#22` ➡️ `#23` ➡️ `#24` ➡️ `#25` ➡️ `#26` ➡️ `#27` ➡️ `#28` ➡️ `#29` ➡️ `#30` ➡️ `#31` ➡️ `#32` ➡️ `#34` ➡️ `#36` ➡️ `#38` ➡️ `#40` ➡️ `#42` ➡️ `#43` ➡️ `#46` |
+| **Dev 3 — Fullstack / Integrações:**| `#15` ➡️ `#16` ➡️ `#17` ➡️ `#18` ➡️ `#19` ➡️ `#20` ➡️ `#21` ➡️ `#37` ➡️ `#39` ➡️ `#41` |

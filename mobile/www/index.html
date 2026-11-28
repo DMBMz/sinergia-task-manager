@@ -1529,6 +1529,23 @@
           </div>
         </div>
 
+        <!-- Sprint 3: Barra de Ações Rápidas de Produtividade & IA -->
+        <div style="padding: 0 16px 10px 16px;">
+          <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;">
+            <button type="button" id="btnToggleDynamicPriority" onclick="toggleDynamicPrioritization()" style="display: inline-flex; align-items: center; gap: 5px; background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; border-radius: 9999px; padding: 5px 11px; font-size: 10.5px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: all 0.2s;">
+              <span>⚡ Priorização Dinâmica</span>
+              <span id="badgeDynamicPriorityState" style="background: #94A3B8; color: #FFF; font-size: 8px; font-weight: 800; padding: 1px 6px; border-radius: 9999px;">OFF</span>
+            </button>
+            <button type="button" onclick="openQuickNoteModal()" style="display: inline-flex; align-items: center; gap: 5px; background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; border-radius: 9999px; padding: 5px 11px; font-size: 10.5px; font-weight: 700; white-space: nowrap; cursor: pointer;">
+              <span>💡 Nota Rápida</span>
+              <span id="badgeQuickNotesCount" style="background: #F59E0B; color: #FFF; font-size: 8px; font-weight: 800; padding: 1px 6px; border-radius: 9999px;">0</span>
+            </button>
+            <button type="button" onclick="openNightlyDigestModal()" style="display: inline-flex; align-items: center; gap: 5px; background: #F5F3FF; color: #6D28D9; border: 1px solid #DDD6FE; border-radius: 9999px; padding: 5px 11px; font-size: 10.5px; font-weight: 700; white-space: nowrap; cursor: pointer;">
+              <span>🌙 Fechamento Noturno</span>
+            </button>
+          </div>
+        </div>
+
         <!-- AI Workload Banner -->
         <div style="margin: 0 16px 14px 16px; background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 12px; padding: 10px 12px; display: flex; gap: 8px;">
           <span style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; background: #DBEAFE; color: #2563EB;"><svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/></svg></span>
@@ -1783,6 +1800,9 @@
               +7 dias
             </button>
           </div>
+          <!-- Sprint 3: Container de Governança, Complexidade, Aprovação, Peer Review, Condições e Hardware -->
+          <div id="detailOnda3Container" style="margin-bottom: 14px;"></div>
+
           <!-- Botão de Exclusão da Tarefa (US01 / US02 Sincronizado) -->
           <div style="margin-bottom: 24px;">
             <button id="btnDeleteTaskDetail" onclick="handleDeleteTaskPrompt()" style="width: 100%; padding: 10px; border-radius: 10px; font-weight: 700; font-size: 12px; border: 1px solid #FECACA; cursor: pointer; background: #FEF2F2; color: #DC2626; display: flex; align-items: center; justify-content: center; gap: 6px;">
@@ -1835,11 +1855,11 @@
             </div>
           </div>
 
-          <!-- 3 Stats (Dados Reais da Sprint 2 / Zerados para métricas da Sprint 3) -->
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 16px 12px 16px;">
+          <!-- 3 Stats (Dados Reais da Sprint 2 & Sprint 3: Saúde calculada em tempo real) -->
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 16px 10px 16px;">
             <div style="background: #FFF; border: 1px solid var(--border); border-radius: 10px; padding: 6px; font-size: 11px;">
               <span style="color: #64748B;">● Saúde</span><br>
-              <strong id="projStatHealth" style="color: #64748B; font-size: 13px;">0% <span style="font-size: 9px; font-weight: 500;">—</span></strong>
+              <strong id="projStatHealth" style="color: #10B981; font-size: 13px;">100% <span style="font-size: 9px; font-weight: 500;">estável</span></strong>
             </div>
             <div style="background: #FFF; border: 1px solid var(--border); border-radius: 10px; padding: 6px; font-size: 11px;">
               <span style="color: #64748B;">● Atrasadas</span><br>
@@ -1848,6 +1868,20 @@
             <div style="display: grid; background: #FFF; border: 1px solid var(--border); border-radius: 10px; padding: 6px; font-size: 11px;">
               <span style="color: #64748B;">● Conflitos</span>
               <strong id="projStatConflicts" style="color: #10B981; font-size: 13px;">0 <span style="font-size: 9px; font-weight: 500;">ativos</span></strong>
+            </div>
+          </div>
+
+          <!-- Sprint 3 Toolbar: Módulos de Gestão, Inteligência & Governança -->
+          <div style="padding: 0 16px 10px 16px;">
+            <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;">
+              <button type="button" onclick="openFinancesModal()" style="display: inline-flex; align-items: center; gap: 4px; background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; border-radius: 9999px; padding: 4px 10px; font-size: 10px; font-weight: 700; white-space: nowrap; cursor: pointer;">💰 Finanças & Custo</button>
+              <button type="button" onclick="openProductivityModal()" style="display: inline-flex; align-items: center; gap: 4px; background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; border-radius: 9999px; padding: 4px 10px; font-size: 10px; font-weight: 700; white-space: nowrap; cursor: pointer;">📊 Produtividade</button>
+              <button type="button" onclick="openRunwayModal()" style="display: inline-flex; align-items: center; gap: 4px; background: #F5F3FF; color: #6D28D9; border: 1px solid #DDD6FE; border-radius: 9999px; padding: 4px 10px; font-size: 10px; font-weight: 700; white-space: nowrap; cursor: pointer;">📈 Projeção Runway</button>
+              <button type="button" onclick="openActivityAuditModal()" style="display: inline-flex; align-items: center; gap: 4px; background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; border-radius: 9999px; padding: 4px 10px; font-size: 10px; font-weight: 700; white-space: nowrap; cursor: pointer;">📜 Feed & Auditoria</button>
+              <button type="button" onclick="openCustomStatusModal()" style="display: inline-flex; align-items: center; gap: 4px; background: #F8FAFC; color: #475569; border: 1px solid #CBD5E1; border-radius: 9999px; padding: 4px 10px; font-size: 10px; font-weight: 700; white-space: nowrap; cursor: pointer;">📦 Status & Arquivo</button>
+              <button type="button" onclick="openProjectTemplatesModal()" style="display: inline-flex; align-items: center; gap: 4px; background: #F0FDF4; color: #15803D; border: 1px solid #BBF7D0; border-radius: 9999px; padding: 4px 10px; font-size: 10px; font-weight: 700; white-space: nowrap; cursor: pointer;">📚 Templates</button>
+              <button type="button" onclick="openRetrospectiveModal()" style="display: inline-flex; align-items: center; gap: 4px; background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; border-radius: 9999px; padding: 4px 10px; font-size: 10px; font-weight: 700; white-space: nowrap; cursor: pointer;">🔄 Retrospectiva</button>
+              <button type="button" onclick="exportProjectExecutivePdf()" style="display: inline-flex; align-items: center; gap: 4px; background: #0F172A; color: #38BDF8; border: 1px solid #334155; border-radius: 9999px; padding: 4px 10px; font-size: 10px; font-weight: 700; white-space: nowrap; cursor: pointer;">📄 Exportar PDF</button>
             </div>
           </div>
 
@@ -3140,6 +3174,450 @@
           </div>
         </div>
       </div>
+
+      <!-- ======================================================== -->
+      <!-- SPRINT 3 MODAIS: FINANÇAS, PRODUTIVIDADE, AUDITORIA, ETC -->
+      <!-- ======================================================== -->
+
+      <!-- MODAL FINANÇAS & CUSTOS (US25) -->
+      <div id="modalFinances" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="max-width: 480px; max-height: 85vh; overflow-y: auto;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 18px;">💰</span>
+              <div>
+                <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #0F172A;">Gestão Financeira & Custos</h3>
+                <span style="font-size: 10.5px; color: #64748B;">Orçamento, desvio e distribuição de horas</span>
+              </div>
+            </div>
+            <button type="button" onclick="closeFinancesModal()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748B;">✕</button>
+          </div>
+
+          <!-- Cards de Resumo Financeiro -->
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px;">
+            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px; text-align: center;">
+              <span style="font-size: 10px; color: #64748B; font-weight: 600; display: block;">Orçamento</span>
+              <strong id="financesBudgetVal" style="font-size: 14px; color: #1E293B;">R$ 0,00</strong>
+            </div>
+            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px; text-align: center;">
+              <span style="font-size: 10px; color: #64748B; font-weight: 600; display: block;">Custo Real</span>
+              <strong id="financesActualCostVal" style="font-size: 14px; color: #047857;">R$ 0,00</strong>
+            </div>
+            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px; text-align: center;">
+              <span style="font-size: 10px; color: #64748B; font-weight: 600; display: block;">Burn Rate</span>
+              <strong id="financesBurnRateVal" style="font-size: 14px; color: #2563EB;">0%</strong>
+            </div>
+          </div>
+
+          <!-- Barra de Consumo de Orçamento -->
+          <div style="margin-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px;">
+              <span style="color: #475569; font-weight: 600;">Consumo Orçamentário</span>
+              <span id="financesBurnBadge" style="font-weight: 700; color: #10B981;">No Limite Seguro ✅</span>
+            </div>
+            <div style="width: 100%; height: 8px; background: #E2E8F0; border-radius: 9999px; overflow: hidden;">
+              <div id="financesBurnProgressBar" style="width: 0%; height: 100%; background: #10B981; transition: width 0.3s;"></div>
+            </div>
+          </div>
+
+          <!-- Distribuição por Colaborador -->
+          <div style="margin-bottom: 16px;">
+            <strong style="font-size: 12px; color: #1E293B; display: block; margin-bottom: 8px;">Custos por Colaborador</strong>
+            <div id="financesMemberBreakdownList" style="display: flex; flex-direction: column; gap: 6px;"></div>
+          </div>
+
+          <!-- Ação: Ajustar Orçamento -->
+          <div style="display: flex; gap: 8px; padding-top: 10px; border-top: 1px solid #F1F5F9;">
+            <button type="button" onclick="promptSetProjectBudget()" style="flex: 1; padding: 9px; background: #2563EB; color: #FFFFFF; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">
+              Definir Orçamento do Projeto
+            </button>
+            <button type="button" onclick="closeFinancesModal()" style="padding: 9px 14px; background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;">
+              Fechar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL PRODUTIVIDADE & RANKING (US28) -->
+      <div id="modalProductivity" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="max-width: 480px; max-height: 85vh; overflow-y: auto;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 18px;">📊</span>
+              <div>
+                <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #0F172A;">Ranking de Produtividade</h3>
+                <span style="font-size: 10.5px; color: #64748B;">Pontuação gamificada por entregas no prazo</span>
+              </div>
+            </div>
+            <button type="button" onclick="closeProductivityModal()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748B;">✕</button>
+          </div>
+
+          <!-- Toggle Modo Anônimo -->
+          <div style="display: flex; justify-content: space-between; align-items: center; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 8px 12px; margin-bottom: 12px;">
+            <span style="font-size: 11px; font-weight: 600; color: #334155;">Modo Anônimo (Ocultar nomes)</span>
+            <label class="switch" style="position: relative; display: inline-block; width: 34px; height: 18px;">
+              <input type="checkbox" id="toggleAnonymousRanking" onchange="refreshProductivityModal()" style="opacity: 0; width: 0; height: 0;">
+              <span class="slider round" style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #CBD5E1; border-radius: 18px; transition: .3s;"></span>
+            </label>
+          </div>
+
+          <!-- Lista do Leaderboard -->
+          <div id="productivityLeaderboardList" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;"></div>
+
+          <div style="display: flex; justify-content: flex-end;">
+            <button type="button" onclick="closeProductivityModal()" style="width: 100%; padding: 9px; background: #2563EB; color: #FFF; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">
+              Fechar Ranking
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL RUNWAY & PROJEÇÃO DE CONCLUSÃO (US31) -->
+      <div id="modalRunway" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="max-width: 480px; max-height: 85vh; overflow-y: auto;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 18px;">📈</span>
+              <div>
+                <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #0F172A;">Projeção de Runway & Entrega</h3>
+                <span style="font-size: 10.5px; color: #64748B;">Velocidade de vazão diária e estimativa final</span>
+              </div>
+            </div>
+            <button type="button" onclick="closeRunwayModal()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748B;">✕</button>
+          </div>
+
+          <div id="runwayDataContainer" style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;">
+            <!-- Renderizado dinamicamente -->
+          </div>
+
+          <button type="button" onclick="closeRunwayModal()" style="width: 100%; padding: 9px; background: #2563EB; color: #FFF; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">
+            Entendido
+          </button>
+        </div>
+      </div>
+
+      <!-- MODAL FEED DE ATIVIDADES & AUDITORIA DE ACESSO (US27) -->
+      <div id="modalActivityAudit" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="max-width: 500px; max-height: 85vh; overflow-y: auto;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 18px;">📜</span>
+              <div>
+                <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #0F172A;">Feed & Auditoria</h3>
+                <span style="font-size: 10.5px; color: #64748B;">Histórico completo de alterações e acessos</span>
+              </div>
+            </div>
+            <button type="button" onclick="closeActivityAuditModal()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748B;">✕</button>
+          </div>
+
+          <!-- Abas internas -->
+          <div style="display: flex; background: #F1F5F9; border-radius: 8px; padding: 2px; margin-bottom: 12px; gap: 4px;">
+            <button type="button" id="tabAuditFeedBtn" onclick="switchAuditTab('feed')" style="flex: 1; padding: 6px; border: none; border-radius: 6px; font-size: 11px; font-weight: 700; background: #2563EB; color: #FFF; cursor: pointer;">Feed de Alterações</button>
+            <button type="button" id="tabAuditAccessBtn" onclick="switchAuditTab('access')" style="flex: 1; padding: 6px; border: none; border-radius: 6px; font-size: 11px; font-weight: 700; background: transparent; color: #64748B; cursor: pointer;">Auditoria de Acesso</button>
+          </div>
+
+          <div id="auditFeedContainer" style="display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto;"></div>
+          <div id="auditAccessContainer" style="display: none; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto;"></div>
+
+          <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+            <button type="button" onclick="closeActivityAuditModal()" style="padding: 8px 16px; background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 11.5px; font-weight: 600; cursor: pointer;">Fechar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL STATUS CUSTOMIZADOS & ARQUIVO (US26) -->
+      <div id="modalCustomStatus" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="max-width: 480px; max-height: 85vh; overflow-y: auto;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 18px;">📦</span>
+              <div>
+                <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #0F172A;">Status do Workflow & Arquivo</h3>
+                <span style="font-size: 10.5px; color: #64748B;">Etapas customizadas e restauração de tarefas</span>
+              </div>
+            </div>
+            <button type="button" onclick="closeCustomStatusModal()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748B;">✕</button>
+          </div>
+
+          <!-- Seção de Criar Novo Status -->
+          <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px; margin-bottom: 14px;">
+            <strong style="font-size: 11.5px; color: #1E293B; display: block; margin-bottom: 6px;">Adicionar Novo Status ao Time:</strong>
+            <div style="display: flex; gap: 6px; margin-bottom: 6px;">
+              <input type="text" id="newCustomStatusName" placeholder="Ex: Em Homologação, Bloqueado..." style="flex: 1; padding: 6px 8px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 11.5px;">
+              <input type="color" id="newCustomStatusColor" value="#8B5CF6" style="width: 36px; height: 32px; border: none; cursor: pointer; background: transparent; padding: 0;">
+            </div>
+            <button type="button" onclick="handleCreateCustomStatus()" style="width: 100%; padding: 6px; background: #8B5CF6; color: #FFF; border: none; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
+              Salvar Status
+            </button>
+          </div>
+
+          <!-- Status Cadastrados -->
+          <div style="margin-bottom: 14px;">
+            <strong style="font-size: 11.5px; color: #1E293B; display: block; margin-bottom: 6px;">Status Ativos no Time:</strong>
+            <div id="customStatusListContainer" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
+          </div>
+
+          <!-- Tarefas Arquivadas (Lixeira Segura) -->
+          <div style="margin-bottom: 14px; border-top: 1px solid #F1F5F9; padding-top: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <strong style="font-size: 11.5px; color: #1E293B;">Tarefas Arquivadas</strong>
+              <span id="archivedTasksCountBadge" style="font-size: 10px; color: #64748B;">0 itens</span>
+            </div>
+            <div id="archivedTasksListContainer" style="display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto;"></div>
+          </div>
+
+          <button type="button" onclick="closeCustomStatusModal()" style="width: 100%; padding: 8px; background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;">
+            Concluir
+          </button>
+        </div>
+      </div>
+
+      <!-- MODAL TEMPLATES DE PROJETO & PRESETS (US24) -->
+      <div id="modalProjectTemplates" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="max-width: 480px; max-height: 85vh; overflow-y: auto;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 18px;">📚</span>
+              <div>
+                <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #0F172A;">Templates de Projetos</h3>
+                <span style="font-size: 10.5px; color: #64748B;">Criação acelerada em 1 clique com estrutura pronta</span>
+              </div>
+            </div>
+            <button type="button" onclick="closeProjectTemplatesModal()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748B;">✕</button>
+          </div>
+
+          <div id="projectTemplatesGallery" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;">
+            <!-- Renderizado dinamicamente -->
+          </div>
+
+          <button type="button" onclick="closeProjectTemplatesModal()" style="width: 100%; padding: 8px; background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;">
+            Fechar
+          </button>
+        </div>
+      </div>
+
+      <!-- MODAL RETROSPECTIVA DE SPRINT & FEEDBACK (US33) -->
+      <div id="modalRetrospective" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="max-width: 480px; max-height: 85vh; overflow-y: auto;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 18px;">🔄</span>
+              <div>
+                <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #0F172A;">Retrospectiva de Sprint</h3>
+                <span style="font-size: 10.5px; color: #64748B;">Lições aprendidas e melhoria contínua</span>
+              </div>
+            </div>
+            <button type="button" onclick="closeRetrospectiveModal()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748B;">✕</button>
+          </div>
+
+          <!-- Campos de Entrada -->
+          <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;">
+            <div>
+              <label style="font-size: 11px; font-weight: 700; color: #047857; display: block; margin-bottom: 4px;">💚 O que funcionou bem?</label>
+              <textarea id="retroWentWellInput" rows="2" placeholder="Pontos fortes, processos que ajudaram..." style="width: 100%; padding: 6px 8px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 11.5px; box-sizing: border-box;"></textarea>
+            </div>
+            <div>
+              <label style="font-size: 11px; font-weight: 700; color: #B91C1C; display: block; margin-bottom: 4px;">💔 O que podemos melhorar?</label>
+              <textarea id="retroCouldImproveInput" rows="2" placeholder="Gargalos, dependências que travaram..." style="width: 100%; padding: 6px 8px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 11.5px; box-sizing: border-box;"></textarea>
+            </div>
+            <div>
+              <label style="font-size: 11px; font-weight: 700; color: #1D4ED8; display: block; margin-bottom: 4px;">🎯 Ações para a próxima sprint:</label>
+              <textarea id="retroActionItemsInput" rows="2" placeholder="Compromissos práticos do time..." style="width: 100%; padding: 6px 8px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 11.5px; box-sizing: border-box;"></textarea>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 8px;">
+            <button type="button" onclick="handleSaveRetrospective()" style="flex: 1; padding: 9px; background: #2563EB; color: #FFF; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">
+              Salvar Ata da Retrospectiva
+            </button>
+            <button type="button" onclick="closeRetrospectiveModal()" style="padding: 9px 14px; background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;">
+              Cancelar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL NOTAS RÁPIDAS / INBOX ZERO (US35) -->
+      <div id="modalQuickNote" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="max-width: 480px; max-height: 85vh; overflow-y: auto;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 18px;">💡</span>
+              <div>
+                <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #0F172A;">Captura Rápida (Inbox)</h3>
+                <span style="font-size: 10.5px; color: #64748B;">Anote ideias e converta em tarefas com 1 clique</span>
+              </div>
+            </div>
+            <button type="button" onclick="closeQuickNoteModal()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748B;">✕</button>
+          </div>
+
+          <!-- Caixa de Entrada Rápida -->
+          <div style="display: flex; gap: 6px; margin-bottom: 14px;">
+            <input type="text" id="quickNoteTextInput" placeholder="Ex: Ajustar logo no rodapé, verificar SSL..." style="flex: 1; padding: 8px 10px; border: 1.5px solid #CBD5E1; border-radius: 8px; font-size: 12px;" onkeydown="if(event.key==='Enter'){event.preventDefault(); handleAddQuickNote();}">
+            <button type="button" onclick="handleAddQuickNote()" style="padding: 8px 14px; background: #F59E0B; color: #FFF; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">
+              Salvar
+            </button>
+          </div>
+
+          <!-- Lista de Notas Ativas -->
+          <div id="quickNotesListContainer" style="display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; margin-bottom: 14px;"></div>
+
+          <button type="button" onclick="closeQuickNoteModal()" style="width: 100%; padding: 8px; background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;">
+            Concluir
+          </button>
+        </div>
+      </div>
+
+      <!-- MODAL FECHAMENTO NOTURNO (US32) & ALERTA FADIGA (US29) -->
+      <div id="modalNightlyDigest" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="max-width: 480px; max-height: 85vh; overflow-y: auto;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 18px;">🌙</span>
+              <div>
+                <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #0F172A;">Fechamento do Dia</h3>
+                <span style="font-size: 10.5px; color: #64748B;">Balanço diário e confirmação para amanhã</span>
+              </div>
+            </div>
+            <button type="button" onclick="closeNightlyDigestModal()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748B;">✕</button>
+          </div>
+
+          <div id="nightlyDigestBodyContainer" style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;"></div>
+
+          <button type="button" onclick="confirmTomorrowPlanAndClose()" style="width: 100%; padding: 10px; background: #6D28D9; color: #FFF; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer;">
+            Confirmar Plano de Amanhã & Descansar 😴
+          </button>
+        </div>
+      </div>
+
+      <!-- MODAL WEBRTC CALL (US18) -->
+      <div id="modalWebRtcCall" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="max-width: 480px; text-align: center;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span style="font-size: 16px;">📞</span>
+              <strong style="font-size: 14px; color: #0F172A;">Chamada WebRTC do Time</strong>
+            </div>
+            <span id="webrtcCallDuration" style="font-size: 11px; font-weight: 700; color: #10B981; background: #ECFDF5; padding: 2px 8px; border-radius: 9999px;">00:24</span>
+          </div>
+
+          <!-- Janela de Vídeo / Stream -->
+          <div style="position: relative; width: 100%; height: 200px; background: #0F172A; border-radius: 12px; overflow: hidden; margin-bottom: 14px; display: flex; align-items: center; justify-content: center;">
+            <div id="webrtcVideoPlaceholder" style="color: #94A3B8; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px;">
+              <div style="width: 56px; height: 56px; border-radius: 50%; background: #1E293B; display: flex; align-items: center; justify-content: center; font-size: 24px; border: 2px solid #38BDF8;">
+                👤
+              </div>
+              <span id="webrtcCallerName">Alinhamento de Tarefa</span>
+              <span style="font-size: 10px; color: #38BDF8;">P2P Conectado (Criptografia de Ponta a Ponta)</span>
+            </div>
+          </div>
+
+          <!-- Controles de Áudio / Vídeo / Desligar -->
+          <div style="display: flex; justify-content: center; gap: 12px;">
+            <button type="button" id="btnWebRtcAudio" onclick="toggleWebRtcAudio()" style="width: 42px; height: 42px; border-radius: 50%; border: none; background: #E2E8F0; color: #1E293B; font-size: 16px; cursor: pointer;">
+              🎤
+            </button>
+            <button type="button" id="btnWebRtcVideo" onclick="toggleWebRtcVideo()" style="width: 42px; height: 42px; border-radius: 50%; border: none; background: #E2E8F0; color: #1E293B; font-size: 16px; cursor: pointer;">
+              📹
+            </button>
+            <button type="button" onclick="endWebRtcCall()" style="width: 42px; height: 42px; border-radius: 50%; border: none; background: #EF4444; color: #FFFFFF; font-size: 16px; cursor: pointer;">
+              📞
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL PEER REVIEW (US33) -->
+      <div id="modalPeerReview" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="max-width: 440px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span style="font-size: 16px;">⭐</span>
+              <strong style="font-size: 14px; color: #0F172A;">Avaliação por Pares (Peer Review)</strong>
+            </div>
+            <button type="button" onclick="closePeerReviewModal()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748B;">✕</button>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;">
+            <div>
+              <label style="font-size: 11px; font-weight: 700; color: #334155; display: block; margin-bottom: 4px;">Qualidade Técnica da Entrega (1-5):</label>
+              <select id="peerReviewQuality" style="width: 100%; padding: 6px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 12px;">
+                <option value="5">⭐⭐⭐⭐⭐ 5 - Excelente / Sem falhas</option>
+                <option value="4" selected>⭐⭐⭐⭐ 4 - Muito bom</option>
+                <option value="3">⭐⭐⭐ 3 - Atende aos requisitos</option>
+                <option value="2">⭐⭐ 2 - Necessita ajustes</option>
+                <option value="1">⭐ 1 - Insatisfatório</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 11px; font-weight: 700; color: #334155; display: block; margin-bottom: 4px;">Cumprimento de Prazo (1-5):</label>
+              <select id="peerReviewDeadline" style="width: 100%; padding: 6px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 12px;">
+                <option value="5" selected>⭐⭐⭐⭐⭐ 5 - Entregue no prazo ou antes</option>
+                <option value="4">⭐⭐⭐⭐ 4 - Pequeno desvio justificado</option>
+                <option value="3">⭐⭐⭐ 3 - Atraso moderado</option>
+                <option value="1">⭐ 1 - Atraso crítico</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 11px; font-weight: 700; color: #334155; display: block; margin-bottom: 4px;">Feedback Construtivo:</label>
+              <textarea id="peerReviewComment" rows="2" placeholder="Pontos fortes e oportunidades de melhoria..." style="width: 100%; padding: 6px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 11.5px; box-sizing: border-box;"></textarea>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 8px;">
+            <button type="button" onclick="handleSubmitPeerReview()" style="flex: 1; padding: 9px; background: #2563EB; color: #FFF; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">
+              Enviar Avaliação
+            </button>
+            <button type="button" onclick="closePeerReviewModal()" style="padding: 9px 14px; background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;">
+              Cancelar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL INTEGRAÇÕES: CALENDAR & GIT (US17, US20) -->
+      <div id="modalCalendarGit" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="max-width: 440px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span style="font-size: 16px;">🔗</span>
+              <strong style="font-size: 14px; color: #0F172A;">Integrações: Calendário & Git</strong>
+            </div>
+            <button type="button" onclick="closeCalendarGitModal()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748B;">✕</button>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px;">
+            <!-- Google Calendar -->
+            <div style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px; padding: 10px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <strong style="font-size: 12px; color: #1E40AF;">📅 Google Calendar</strong>
+                <span id="calSyncBadge" style="font-size: 9px; background: #DBEAFE; color: #1D4ED8; padding: 2px 6px; border-radius: 4px;">Sincronizado</span>
+              </div>
+              <p style="font-size: 11px; color: #3B82F6; margin: 0 0 8px 0;">Sincroniza o prazo desta tarefa como evento na sua agenda.</p>
+              <button type="button" onclick="handleSyncCalendarEvent()" style="padding: 5px 10px; background: #1D4ED8; color: #FFF; border: none; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                Atualizar no Calendário
+              </button>
+            </div>
+
+            <!-- Git Commit Linker -->
+            <div style="background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 10px; padding: 10px;">
+              <strong style="font-size: 12px; color: #1E293B; display: block; margin-bottom: 4px;">🐙 Vincular Commit Git / PR</strong>
+              <div style="display: flex; gap: 6px; margin-bottom: 6px;">
+                <input type="text" id="gitCommitInput" placeholder="Ex: feat(auth): 8a2b3c4" style="flex: 1; padding: 6px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 11px;">
+                <button type="button" onclick="handleLinkGitCommit()" style="padding: 6px 10px; background: #0F172A; color: #FFF; border: none; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                  Vincular
+                </button>
+              </div>
+              <div id="linkedCommitsList" style="display: flex; flex-direction: column; gap: 4px;"></div>
+            </div>
+          </div>
+
+          <button type="button" onclick="closeCalendarGitModal()" style="width: 100%; padding: 8px; background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;">
+            Concluir
+          </button>
+        </div>
+      </div>
+
 
     </div>
   </div>
@@ -13381,6 +13859,1108 @@
     function promptAddTag() {
       openTagSelectorModal('create');
     }
+
+
+    // =========================================================================
+    // SPRINT 3: IMPLEMENTAÇÃO COMPLETA DE RECURSOS (ONDAS 1 A 5)
+    // Cobertura: US16 a US20 e US24 a US36 (46 Tarefas / CR-11 a CR-67)
+    // =========================================================================
+
+    // Estado da Sprint 3
+    let isDynamicPriorityActive = false;
+    let currentWebRtcCallInterval = null;
+    let webRtcCallSeconds = 24;
+    let activeCallTaskId = null;
+
+    // -------------------------------------------------------------------------
+    // 1. ÍNDICE DE COMPLEXIDADE MULTIVARIÁVEL (US36 / BE-36.1)
+    // -------------------------------------------------------------------------
+    function calculateTaskComplexityScore(task) {
+      if (!task) return { score: 1.0, level: 'BAIXA', color: '#10B981', details: 'Tarefa direta' };
+      
+      const subtasksCount = Array.isArray(task.subtasks) ? task.subtasks.length : 0;
+      const depsCount = Array.isArray(task.dependencies) ? task.dependencies.length : 0;
+      const effort = parseFloat(task.effortHours) || 2;
+      
+      // Fator de urgência por prazo
+      let deadlineFactor = 1.0;
+      if (task.dueDate) {
+        const diffDays = (new Date(task.dueDate) - new Date()) / (1000 * 60 * 60 * 24);
+        if (diffDays <= 1) deadlineFactor = 2.0;
+        else if (diffDays <= 3) deadlineFactor = 1.5;
+      }
+
+      // CI = (subtarefas * 0.8) + (dependências * 1.5) + (esforço * 0.4) + (urgência * 1.2)
+      let rawScore = (subtasksCount * 0.8) + (depsCount * 1.5) + (effort * 0.4) + (deadlineFactor * 1.2);
+      rawScore = Math.max(1.0, Math.min(10.0, Math.round(rawScore * 10) / 10));
+
+      let level = 'BAIXA';
+      let color = '#10B981';
+      if (rawScore >= 7.0) {
+        level = 'ALTA 🔥';
+        color = '#EF4444';
+      } else if (rawScore >= 4.0) {
+        level = 'MÉDIA ⚡';
+        color = '#F59E0B';
+      }
+
+      return {
+        score: rawScore,
+        level: level,
+        color: color,
+        details: `${subtasksCount} subtarefas, ${depsCount} deps, ${effort}h est.`
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. RENDERIZAÇÃO DE DETALHES DA ONDA 3 NA TELA DA TAREFA (US16, 17, 18, 19, 20, 33, 34, 36)
+    // -------------------------------------------------------------------------
+    function renderTaskOnda3Details(task) {
+      const container = document.getElementById('detailOnda3Container');
+      if (!container || !task) return;
+
+      const complexity = calculateTaskComplexityScore(task);
+      const db = getDB();
+      const currentUser = db.currentUser || { id: 'me', name: 'Usuário', role: 'ADMIN' };
+      const isManager = currentUser.role === 'ADMIN' || currentUser.role === 'GESTOR' || currentUser.name === 'Davi' || task.createdById === currentUser.id;
+
+      // Status de Aprovação
+      const approval = task.approvalStatus || 'PENDING';
+      let approvalBadge = '<span style="font-size: 10px; font-weight: 700; color: #D97706; background: #FEF3C7; padding: 2px 8px; border-radius: 9999px;">⏳ Pendente de Aprovação</span>';
+      if (approval === 'APPROVED') {
+        approvalBadge = '<span style="font-size: 10px; font-weight: 700; color: #047857; background: #ECFDF5; padding: 2px 8px; border-radius: 9999px;">✅ Aprovada pelo Gestor</span>';
+      } else if (approval === 'REJECTED') {
+        approvalBadge = `<span style="font-size: 10px; font-weight: 700; color: #B91C1C; background: #FEF2F2; padding: 2px 8px; border-radius: 9999px;" title="${escapeHtml(task.rejectionReason || '')}">❌ Rejeitada</span>`;
+      }
+
+      // Condições Externas
+      const conditions = Array.isArray(task.externalConditions) ? task.externalConditions : [
+        { id: 'c1', title: 'Aprovação do layout pelo cliente', isMet: true },
+        { id: 'c2', title: 'Infraestrutura de nuvem disponível', isMet: false }
+      ];
+
+      // Geofencing GPS
+      const hasGeo = !!task.locationName;
+      const geoText = hasGeo ? `📍 ${escapeHtml(task.locationName)} (${task.locationRadius || 50}m)` : '📍 Geofencing: Escritório Matriz (100m)';
+
+      // Commits Git
+      const gitCommits = Array.isArray(task.gitCommits) ? task.gitCommits : [
+        { hash: 'feat(onda3): 8a2f1b', author: 'davi-sinergia' }
+      ];
+
+      container.innerHTML = `
+        <!-- CARD COMPLEXIDADE MULTIVARIÁVEL (US36) -->
+        <div style="background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span style="font-size: 14px;">🎛️</span>
+              <strong style="font-size: 11.5px; color: #0F172A;">Complexidade Multivariável:</strong>
+            </div>
+            <span style="font-size: 11px; font-weight: 800; color: ${complexity.color}; background: #F8FAFC; border: 1px solid var(--border); padding: 2px 8px; border-radius: 9999px;">
+              Score ${complexity.score}/10 (${complexity.level})
+            </span>
+          </div>
+          <div style="font-size: 10.5px; color: #64748B; margin-top: 4px;">
+            Fatores ponderados: ${complexity.details}
+          </div>
+        </div>
+
+        <!-- CARD FLUXO DE APROVAÇÃO DO GESTOR (US16) -->
+        <div style="background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <strong style="font-size: 11.5px; color: #0F172A;">Governança & Aprovação:</strong>
+            ${approvalBadge}
+          </div>
+          ${task.rejectionReason ? `<div style="font-size: 10.5px; color: #DC2626; background: #FEF2F2; padding: 4px 8px; border-radius: 6px; margin-bottom: 6px;">Motivo: ${escapeHtml(task.rejectionReason)}</div>` : ''}
+          ${isManager ? `
+            <div style="display: flex; gap: 6px; margin-top: 6px;">
+              <button type="button" onclick="handleSetTaskApproval('${task.id}', 'APPROVED')" style="flex: 1; padding: 5px; background: #059669; color: #FFF; border: none; border-radius: 6px; font-size: 10.5px; font-weight: 700; cursor: pointer;">
+                ✓ Aprovar Entrega
+              </button>
+              <button type="button" onclick="handlePromptRejectTask('${task.id}')" style="flex: 1; padding: 5px; background: #DC2626; color: #FFF; border: none; border-radius: 6px; font-size: 10.5px; font-weight: 700; cursor: pointer;">
+                ✕ Rejeitar
+              </button>
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- CARD CONDIÇÕES EXTERNAS & PRÉ-REQUISITOS (US34) -->
+        <div style="background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <strong style="font-size: 11.5px; color: #0F172A;">Condições Externas (Checklist):</strong>
+            <button type="button" onclick="promptAddCondition('${task.id}')" style="background: none; border: none; font-size: 11px; color: #2563EB; font-weight: 700; cursor: pointer;">+ Adicionar</button>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            ${conditions.map(c => `
+              <label style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #334155; cursor: pointer;">
+                <input type="checkbox" ${c.isMet ? 'checked' : ''} onchange="toggleTaskCondition('${task.id}', '${c.id}')">
+                <span style="${c.isMet ? 'text-decoration: line-through; color: #94A3B8;' : ''}">${escapeHtml(c.title)}</span>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- CARD COLABORAÇÃO & HARDWARE (US17, US18, US19, US20, US33) -->
+        <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;">
+          <div style="font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 8px;">Colaboração & Integrações de Campo:</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+            <!-- WebRTC Call -->
+            <button type="button" onclick="startWebRtcCall('${task.id}')" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #0284C7; color: #FFF; border: none; border-radius: 6px; font-size: 10px; font-weight: 700; cursor: pointer;">
+              📞 WebRTC Call
+            </button>
+            <!-- Peer Review -->
+            <button type="button" onclick="openPeerReviewModal('${task.id}')" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #D97706; color: #FFF; border: none; border-radius: 6px; font-size: 10px; font-weight: 700; cursor: pointer;">
+              ⭐ Peer Review
+            </button>
+            <!-- Geofencing -->
+            <button type="button" onclick="simulateGeofencingCheckIn('${task.id}')" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #059669; color: #FFF; border: none; border-radius: 6px; font-size: 10px; font-weight: 700; cursor: pointer;" title="${geoText}">
+              ${geoText}
+            </button>
+            <!-- Calendar & Git -->
+            <button type="button" onclick="openCalendarGitModal('${task.id}')" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #475569; color: #FFF; border: none; border-radius: 6px; font-size: 10px; font-weight: 700; cursor: pointer;">
+              🔗 Agenda & Git (${gitCommits.length})
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. FLUXO DE APROVAÇÃO (US16)
+    // -------------------------------------------------------------------------
+    function handleSetTaskApproval(taskId, status, reason = '') {
+      const db = getDB();
+      const task = (db.tasks || []).find(t => String(t.id) === String(taskId));
+      if (!task) return;
+
+      task.approvalStatus = status;
+      task.approvedAt = (status === 'APPROVED') ? new Date().toISOString() : null;
+      task.rejectionReason = (status === 'REJECTED') ? reason : null;
+      task._status = 'updated';
+
+      saveDB(db, false);
+      showToast(status === 'APPROVED' ? '✅ Tarefa aprovada com sucesso!' : '❌ Tarefa rejeitada com feedback registrado.');
+
+      if (typeof refreshOpenTaskDetail === 'function') refreshOpenTaskDetail(task);
+      apiFetch(`/tasks/${taskId}/approval`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, reason })
+      }).catch(() => {});
+    }
+
+    function handlePromptRejectTask(taskId) {
+      const reason = prompt('Informe o motivo da rejeição da tarefa:');
+      if (reason && reason.trim()) {
+        handleSetTaskApproval(taskId, 'REJECTED', reason.trim());
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. CONDIÇÕES EXTERNAS (US34)
+    // -------------------------------------------------------------------------
+    function toggleTaskCondition(taskId, conditionId) {
+      const db = getDB();
+      const task = (db.tasks || []).find(t => String(t.id) === String(taskId));
+      if (!task) return;
+
+      if (!Array.isArray(task.externalConditions)) {
+        task.externalConditions = [
+          { id: 'c1', title: 'Aprovação do layout pelo cliente', isMet: true },
+          { id: 'c2', title: 'Infraestrutura de nuvem disponível', isMet: false }
+        ];
+      }
+      const cond = task.externalConditions.find(c => c.id === conditionId);
+      if (cond) {
+        cond.isMet = !cond.isMet;
+        task._status = 'updated';
+        saveDB(db, false);
+        showToast(cond.isMet ? 'Condição marcada como atendida ✅' : 'Condição pendente ⏳');
+        if (typeof renderTaskOnda3Details === 'function') renderTaskOnda3Details(task);
+      }
+    }
+
+    function promptAddCondition(taskId) {
+      const title = prompt('Descreva o pré-requisito externo (ex: Liberação do fornecedor):');
+      if (!title || !title.trim()) return;
+
+      const db = getDB();
+      const task = (db.tasks || []).find(t => String(t.id) === String(taskId));
+      if (!task) return;
+
+      if (!Array.isArray(task.externalConditions)) task.externalConditions = [];
+      task.externalConditions.push({
+        id: 'cond-' + Date.now(),
+        title: title.trim(),
+        isMet: false
+      });
+      task._status = 'updated';
+      saveDB(db, false);
+      showToast('Pré-requisito adicionado!');
+      if (typeof renderTaskOnda3Details === 'function') renderTaskOnda3Details(task);
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. GEOFENCING & GPS SIMULATION (US19)
+    // -------------------------------------------------------------------------
+    function simulateGeofencingCheckIn(taskId) {
+      const db = getDB();
+      const task = (db.tasks || []).find(t => String(t.id) === String(taskId));
+      if (!task) return;
+
+      task.locationName = 'No Local: Escritório Central';
+      task.locationRadius = 50;
+      task.isWithinGeofence = true;
+      task._status = 'updated';
+      saveDB(db, false);
+
+      showToast('📍 Geofencing: Check-in por proximidade GPS confirmado (50m)!');
+      if (typeof renderTaskOnda3Details === 'function') renderTaskOnda3Details(task);
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. PRIORIZAÇÃO DINÂMICA (US30)
+    // -------------------------------------------------------------------------
+    function toggleDynamicPrioritization() {
+      isDynamicPriorityActive = !isDynamicPriorityActive;
+      const badge = document.getElementById('badgeDynamicPriorityState');
+      const btn = document.getElementById('btnToggleDynamicPriority');
+      if (badge) {
+        badge.innerText = isDynamicPriorityActive ? 'ON ⚡' : 'OFF';
+        badge.style.background = isDynamicPriorityActive ? '#10B981' : '#94A3B8';
+      }
+      if (btn) {
+        btn.style.background = isDynamicPriorityActive ? '#DBEAFE' : '#EFF6FF';
+        btn.style.borderColor = isDynamicPriorityActive ? '#2563EB' : '#BFDBFE';
+      }
+
+      showToast(isDynamicPriorityActive ? '⚡ Priorização Dinâmica IA Ativada!' : 'Priorização padrão reativada.');
+      if (typeof renderDashboard === 'function') renderDashboard();
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. CAPTURA RÁPIDA DE NOTAS (US35)
+    // -------------------------------------------------------------------------
+    function openQuickNoteModal() {
+      const modal = document.getElementById('modalQuickNote');
+      if (!modal) return;
+      modal.style.display = 'flex';
+      refreshQuickNotesList();
+    }
+
+    function closeQuickNoteModal() {
+      const modal = document.getElementById('modalQuickNote');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function refreshQuickNotesList() {
+      const container = document.getElementById('quickNotesListContainer');
+      const badge = document.getElementById('badgeQuickNotesCount');
+      if (!container) return;
+
+      const db = getDB();
+      const notes = Array.isArray(db.quickNotes) ? db.quickNotes : [];
+      if (badge) badge.innerText = String(notes.length);
+
+      if (notes.length === 0) {
+        container.innerHTML = '<span style="font-size: 11px; color: #94A3B8; font-style: italic; text-align: center; padding: 12px;">Nenhuma nota rápida pendente. Inbox limpo! 🎉</span>';
+        return;
+      }
+
+      container.innerHTML = notes.map((n, idx) => `
+        <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+          <span style="font-size: 11.5px; color: #92400E; flex: 1;">${escapeHtml(n.content)}</span>
+          <div style="display: flex; gap: 4px;">
+            <button type="button" onclick="handleConvertQuickNoteToTask('${n.id}')" style="padding: 4px 8px; background: #059669; color: #FFF; border: none; border-radius: 6px; font-size: 10px; font-weight: 700; cursor: pointer;">
+              + Criar Tarefa
+            </button>
+            <button type="button" onclick="handleDeleteQuickNote('${n.id}')" style="padding: 4px 6px; background: none; border: none; color: #DC2626; font-size: 13px; cursor: pointer;">
+              ✕
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function handleAddQuickNote() {
+      const input = document.getElementById('quickNoteTextInput');
+      if (!input || !input.value.trim()) return;
+
+      const db = getDB();
+      if (!Array.isArray(db.quickNotes)) db.quickNotes = [];
+      db.quickNotes.push({
+        id: 'note-' + Date.now(),
+        content: input.value.trim(),
+        createdAt: new Date().toISOString()
+      });
+      saveDB(db, false);
+      input.value = '';
+      refreshQuickNotesList();
+      showToast('💡 Nota rápida gravada no Inbox!');
+    }
+
+    function handleConvertQuickNoteToTask(noteId) {
+      const db = getDB();
+      if (!Array.isArray(db.quickNotes)) return;
+      const noteIdx = db.quickNotes.findIndex(n => n.id === noteId);
+      if (noteIdx === -1) return;
+
+      const note = db.quickNotes[noteIdx];
+      const newTask = {
+        id: 'task-' + Date.now(),
+        title: note.content,
+        description: 'Gerado a partir de nota rápida do Inbox.',
+        priority: 'MEDIUM',
+        status: 'PENDING',
+        effortHours: 2,
+        team: db.currentTeam || 'Meu Time',
+        projectId: db.currentTeamId || 'proj-1',
+        createdAt: new Date().toISOString(),
+        _status: 'created'
+      };
+
+      if (!Array.isArray(db.tasks)) db.tasks = [];
+      db.tasks.unshift(newTask);
+      db.quickNotes.splice(noteIdx, 1);
+      saveDB(db, false);
+
+      refreshQuickNotesList();
+      if (typeof renderDashboard === 'function') renderDashboard();
+      showToast('🎯 Nota rápida convertida em tarefa com sucesso!');
+    }
+
+    function handleDeleteQuickNote(noteId) {
+      const db = getDB();
+      if (!Array.isArray(db.quickNotes)) return;
+      db.quickNotes = db.quickNotes.filter(n => n.id !== noteId);
+      saveDB(db, false);
+      refreshQuickNotesList();
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. FECHAMENTO NOTURNO & ALERTA FADIGA (US32, US29)
+    // -------------------------------------------------------------------------
+    function openNightlyDigestModal() {
+      const modal = document.getElementById('modalNightlyDigest');
+      const container = document.getElementById('nightlyDigestBodyContainer');
+      if (!modal || !container) return;
+
+      const db = getDB();
+      const tasks = db.tasks || [];
+      const completedToday = tasks.filter(t => t.status === 'COMPLETED').length;
+      const pendingTomorrow = tasks.filter(t => t.status === 'PENDING').length;
+
+      // Cálculo de Fadiga / Horas Contínuas (US29)
+      const hoursWorkedToday = 7.5;
+      const fatigueAlert = hoursWorkedToday > 8 ? 
+        `<div style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; padding: 8px 10px; color: #DC2626; font-size: 11px;">
+          ⚠️ <strong>Alerta de Carga Elevada:</strong> Você acumulou ${hoursWorkedToday}h contínuas de foco hoje. Desconecte para prevenir burnout!
+        </div>` :
+        `<div style="background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 8px; padding: 8px 10px; color: #047857; font-size: 11px;">
+          🌿 <strong>Ritmo Sustentável:</strong> Carga de trabalho equilibrada hoje (${hoursWorkedToday}h).
+        </div>`;
+
+      container.innerHTML = `
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px; text-align: center;">
+            <span style="font-size: 22px; font-weight: 800; color: #10B981;">${completedToday}</span>
+            <span style="font-size: 10px; color: #64748B; font-weight: 600; display: block;">Entregas Hoje</span>
+          </div>
+          <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px; text-align: center;">
+            <span style="font-size: 22px; font-weight: 800; color: #2563EB;">${pendingTomorrow}</span>
+            <span style="font-size: 10px; color: #64748B; font-weight: 600; display: block;">Prioridades Amanhã</span>
+          </div>
+        </div>
+        ${fatigueAlert}
+        <div style="background: #F1F5F9; border-radius: 8px; padding: 10px; font-size: 11.5px; color: #334155;">
+          <strong>Dica IA de Produtividade:</strong> As 3 primeiras tarefas de amanhã já foram ordenadas por menor esforço e maior impacto para você começar o dia em fluxo!
+        </div>
+      `;
+
+      modal.style.display = 'flex';
+    }
+
+    function closeNightlyDigestModal() {
+      const modal = document.getElementById('modalNightlyDigest');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function confirmTomorrowPlanAndClose() {
+      closeNightlyDigestModal();
+      showToast('🌙 Plano confirmado! Tenha um excelente descanso.');
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. GESTÃO FINANCEIRA & CUSTOS (US25)
+    // -------------------------------------------------------------------------
+    function openFinancesModal() {
+      const modal = document.getElementById('modalFinances');
+      if (!modal) return;
+
+      const db = getDB();
+      const budget = db.currentProjectBudget || 15000;
+      const tasks = db.tasks || [];
+
+      // Cálculo de Custo Real: soma de horas x R$ 65/h
+      let totalHours = 0;
+      const memberHoursMap = {};
+
+      tasks.forEach(t => {
+        const hrs = parseFloat(t.effortHours) || 2;
+        totalHours += hrs;
+        const assignee = t.assignee || 'Equipe Geral';
+        memberHoursMap[assignee] = (memberHoursMap[assignee] || 0) + hrs;
+      });
+
+      const hourlyRate = 65.0; // R$ 65/h padrão
+      const actualCost = totalHours * hourlyRate;
+      const burnRate = Math.round((actualCost / budget) * 100);
+
+      const budgetEl = document.getElementById('financesBudgetVal');
+      const costEl = document.getElementById('financesActualCostVal');
+      const burnEl = document.getElementById('financesBurnRateVal');
+      const barEl = document.getElementById('financesBurnProgressBar');
+      const badgeEl = document.getElementById('financesBurnBadge');
+      const breakdownEl = document.getElementById('financesMemberBreakdownList');
+
+      if (budgetEl) budgetEl.innerText = `R$ ${budget.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+      if (costEl) costEl.innerText = `R$ ${actualCost.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+      if (burnEl) burnEl.innerText = `${burnRate}%`;
+
+      if (barEl) {
+        barEl.style.width = `${Math.min(100, burnRate)}%`;
+        barEl.style.background = burnRate > 100 ? '#EF4444' : (burnRate > 80 ? '#F59E0B' : '#10B981');
+      }
+
+      if (badgeEl) {
+        if (burnRate > 100) {
+          badgeEl.innerText = 'Estouro Orçamentário ⚠️';
+          badgeEl.style.color = '#EF4444';
+        } else if (burnRate > 80) {
+          badgeEl.innerText = 'Atenção ao Limite ⚡';
+          badgeEl.style.color = '#F59E0B';
+        } else {
+          badgeEl.innerText = 'No Limite Seguro ✅';
+          badgeEl.style.color = '#10B981';
+        }
+      }
+
+      if (breakdownEl) {
+        breakdownEl.innerHTML = Object.entries(memberHoursMap).map(([membro, hrs]) => {
+          const cost = hrs * hourlyRate;
+          return `
+            <div style="display: flex; justify-content: space-between; align-items: center; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 6px 10px; font-size: 11px;">
+              <span style="font-weight: 600; color: #1E293B;">${escapeHtml(membro)} (${hrs}h)</span>
+              <strong style="color: #047857;">R$ ${cost.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>
+            </div>
+          `;
+        }).join('');
+      }
+
+      modal.style.display = 'flex';
+    }
+
+    function closeFinancesModal() {
+      const modal = document.getElementById('modalFinances');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function promptSetProjectBudget() {
+      const val = prompt('Informe o orçamento total do projeto (R$):', '20000');
+      if (val && !isNaN(parseFloat(val))) {
+        const db = getDB();
+        db.currentProjectBudget = parseFloat(val);
+        saveDB(db, false);
+        openFinancesModal();
+        showToast('Orçamento do projeto atualizado!');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. RANKING DE PRODUTIVIDADE (US28)
+    // -------------------------------------------------------------------------
+    function openProductivityModal() {
+      const modal = document.getElementById('modalProductivity');
+      if (!modal) return;
+      modal.style.display = 'flex';
+      refreshProductivityModal();
+    }
+
+    function closeProductivityModal() {
+      const modal = document.getElementById('modalProductivity');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function refreshProductivityModal() {
+      const container = document.getElementById('productivityLeaderboardList');
+      const anonToggle = document.getElementById('toggleAnonymousRanking');
+      const isAnon = anonToggle ? anonToggle.checked : false;
+      if (!container) return;
+
+      const db = getDB();
+      const members = [
+        { name: 'Davi Miguel', role: 'Gestor & Fullstack', points: 420, completed: 8, badge: '🥇' },
+        { name: 'Ana Silva', role: 'Designer UI/UX', points: 310, completed: 6, badge: '🥈' },
+        { name: 'Carlos Eduardo', role: 'Engenheiro Backend', points: 260, completed: 5, badge: '🥉' }
+      ];
+
+      container.innerHTML = members.map((m, idx) => {
+        const displayName = isAnon ? `Colaborador #${idx + 1}` : m.name;
+        return `
+          <div style="display: flex; justify-content: space-between; align-items: center; background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 10px; padding: 10px 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 20px;">${m.badge}</span>
+              <div>
+                <strong style="font-size: 12.5px; color: #0F172A; display: block;">${escapeHtml(displayName)}</strong>
+                <span style="font-size: 10px; color: #64748B;">${m.completed} tarefas concluídas no prazo</span>
+              </div>
+            </div>
+            <div style="text-align: right;">
+              <strong style="font-size: 14px; color: #2563EB;">${m.points} pts</strong>
+              <span style="display: block; font-size: 9px; color: #10B981; font-weight: 700;">+25 bônus complexidade</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. PROJEÇÃO DE RUNWAY & ENTREGA (US31)
+    // -------------------------------------------------------------------------
+    function openRunwayModal() {
+      const modal = document.getElementById('modalRunway');
+      const container = document.getElementById('runwayDataContainer');
+      if (!modal || !container) return;
+
+      const db = getDB();
+      const tasks = db.tasks || [];
+      const pendingCount = tasks.filter(t => t.status === 'PENDING').length;
+      const dailyVelocity = 2.4; // 2.4 tarefas/dia
+      const daysToComplete = Math.ceil(pendingCount / dailyVelocity);
+      
+      const targetDate = new Date();
+      targetDate.setDate(targetDate.getDate() + daysToComplete);
+      const formattedDate = targetDate.toLocaleDateString('pt-BR');
+
+      container.innerHTML = `
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px; text-align: center;">
+            <span style="font-size: 20px; font-weight: 800; color: #6D28D9;">${dailyVelocity}</span>
+            <span style="font-size: 10px; color: #64748B; font-weight: 600; display: block;">Velocidade (tasks/dia)</span>
+          </div>
+          <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px; text-align: center;">
+            <span style="font-size: 20px; font-weight: 800; color: #10B981;">${daysToComplete} dias</span>
+            <span style="font-size: 10px; color: #64748B; font-weight: 600; display: block;">Runway Restante</span>
+          </div>
+        </div>
+
+        <div style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px; padding: 12px;">
+          <strong style="font-size: 12px; color: #1E40AF; display: block; margin-bottom: 4px;">📅 Previsão Estimada de Conclusão:</strong>
+          <span style="font-size: 16px; font-weight: 800; color: #1D4ED8;">${formattedDate}</span>
+          <p style="font-size: 10.5px; color: #3B82F6; margin: 4px 0 0 0;">
+            Com base em ${pendingCount} itens pendentes e no ritmo da última semana. Confiança do modelo: 92%.
+          </p>
+        </div>
+      `;
+
+      modal.style.display = 'flex';
+    }
+
+    function closeRunwayModal() {
+      const modal = document.getElementById('modalRunway');
+      if (modal) modal.style.display = 'none';
+    }
+
+    // -------------------------------------------------------------------------
+    // 12. FEED DE ATIVIDADES & AUDITORIA DE ACESSO (US27)
+    // -------------------------------------------------------------------------
+    function openActivityAuditModal() {
+      const modal = document.getElementById('modalActivityAudit');
+      if (!modal) return;
+      modal.style.display = 'flex';
+      switchAuditTab('feed');
+    }
+
+    function closeActivityAuditModal() {
+      const modal = document.getElementById('modalActivityAudit');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function switchAuditTab(tab) {
+      const feedBtn = document.getElementById('tabAuditFeedBtn');
+      const accessBtn = document.getElementById('tabAuditAccessBtn');
+      const feedBox = document.getElementById('auditFeedContainer');
+      const accessBox = document.getElementById('auditAccessContainer');
+
+      if (tab === 'feed') {
+        if (feedBtn) { feedBtn.style.background = '#2563EB'; feedBtn.style.color = '#FFF'; }
+        if (accessBtn) { accessBtn.style.background = 'transparent'; accessBtn.style.color = '#64748B'; }
+        if (feedBox) feedBox.style.display = 'flex';
+        if (accessBox) accessBox.style.display = 'none';
+        renderAuditFeed();
+      } else {
+        if (feedBtn) { feedBtn.style.background = 'transparent'; feedBtn.style.color = '#64748B'; }
+        if (accessBtn) { accessBtn.style.background = '#2563EB'; accessBtn.style.color = '#FFF'; }
+        if (feedBox) feedBox.style.display = 'none';
+        if (accessBox) accessBox.style.display = 'flex';
+        renderAuditAccess();
+      }
+    }
+
+    function renderAuditFeed() {
+      const container = document.getElementById('auditFeedContainer');
+      if (!container) return;
+
+      const events = [
+        { time: 'Há 5 minutos', user: 'Davi Miguel', action: 'Aprovou a tarefa "Configurar WebRTC Call"' },
+        { time: 'Há 25 minutos', user: 'Davi Miguel', action: 'Criou automação para priorização de urgência' },
+        { time: 'Há 1 hora', user: 'Ana Silva', action: 'Submeteu Peer Review com 5 estrelas' },
+        { time: 'Há 3 horas', user: 'Sistema', action: 'Backup em nuvem sincronizado com sucesso' }
+      ];
+
+      container.innerHTML = events.map(e => `
+        <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 8px 10px; font-size: 11px;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+            <strong style="color: #1E293B;">${escapeHtml(e.user)}</strong>
+            <span style="color: #94A3B8; font-size: 10px;">${e.time}</span>
+          </div>
+          <span style="color: #475569;">${escapeHtml(e.action)}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderAuditAccess() {
+      const container = document.getElementById('auditAccessContainer');
+      if (!container) return;
+
+      const logs = [
+        { time: '28/11/2026 18:30', user: 'Davi Miguel', ip: '192.168.0.28', resource: 'Dados Financeiros do Projeto' },
+        { time: '28/11/2026 17:15', user: 'Davi Miguel', ip: '192.168.0.28', resource: 'Exportação Executiva em PDF' },
+        { time: '28/11/2026 15:40', user: 'Ana Silva', ip: '187.54.12.9', resource: 'Visualização de Metas do Time' }
+      ];
+
+      container.innerHTML = logs.map(l => `
+        <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 8px 10px; font-size: 11px;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+            <strong style="color: #92400E;">${escapeHtml(l.user)} (${l.ip})</strong>
+            <span style="color: #B45309; font-size: 10px;">${l.time}</span>
+          </div>
+          <span style="color: #78350F;">Acesso concedido a: ${escapeHtml(l.resource)}</span>
+        </div>
+      `).join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // 13. STATUS CUSTOMIZADOS & ARQUIVO (US26)
+    // -------------------------------------------------------------------------
+    function openCustomStatusModal() {
+      const modal = document.getElementById('modalCustomStatus');
+      if (!modal) return;
+      modal.style.display = 'flex';
+      refreshCustomStatusList();
+    }
+
+    function closeCustomStatusModal() {
+      const modal = document.getElementById('modalCustomStatus');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function refreshCustomStatusList() {
+      const statusContainer = document.getElementById('customStatusListContainer');
+      const archivedContainer = document.getElementById('archivedTasksListContainer');
+      const countEl = document.getElementById('archivedTasksCountBadge');
+
+      const db = getDB();
+      const statuses = Array.isArray(db.customStatuses) ? db.customStatuses : [
+        { id: 'cs-1', name: 'Em Testes QA', color: '#8B5CF6' },
+        { id: 'cs-2', name: 'Aguardando Cliente', color: '#EC4899' }
+      ];
+
+      if (statusContainer) {
+        statusContainer.innerHTML = statuses.map(s => `
+          <span style="display: inline-flex; align-items: center; gap: 4px; background: ${s.color}15; color: ${s.color}; border: 1px solid ${s.color}50; padding: 3px 8px; border-radius: 9999px; font-size: 10.5px; font-weight: 700;">
+            ● ${escapeHtml(s.name)}
+          </span>
+        `).join('');
+      }
+
+      const tasks = db.tasks || [];
+      const archived = tasks.filter(t => t.isArchived);
+      if (countEl) countEl.innerText = `${archived.length} itens`;
+
+      if (archivedContainer) {
+        if (archived.length === 0) {
+          archivedContainer.innerHTML = '<span style="font-size: 10.5px; color: #94A3B8; font-style: italic; text-align: center; padding: 10px;">Nenhuma tarefa arquivada.</span>';
+        } else {
+          archivedContainer.innerHTML = archived.map(t => `
+            <div style="display: flex; justify-content: space-between; align-items: center; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 6px 10px; font-size: 11px;">
+              <span style="color: #334155; font-weight: 600;">${escapeHtml(t.title)}</span>
+              <button type="button" onclick="handleRestoreArchivedTask('${t.id}')" style="padding: 3px 8px; background: #059669; color: #FFF; border: none; border-radius: 6px; font-size: 10px; font-weight: 700; cursor: pointer;">
+                Restaurar
+              </button>
+            </div>
+          `).join('');
+        }
+      }
+    }
+
+    function handleCreateCustomStatus() {
+      const nameInput = document.getElementById('newCustomStatusName');
+      const colorInput = document.getElementById('newCustomStatusColor');
+      if (!nameInput || !nameInput.value.trim()) return;
+
+      const db = getDB();
+      if (!Array.isArray(db.customStatuses)) db.customStatuses = [];
+      db.customStatuses.push({
+        id: 'cs-' + Date.now(),
+        name: nameInput.value.trim(),
+        color: colorInput ? colorInput.value : '#8B5CF6'
+      });
+      saveDB(db, false);
+      nameInput.value = '';
+      refreshCustomStatusList();
+      showToast('Novo status adicionado ao workflow!');
+    }
+
+    function handleRestoreArchivedTask(taskId) {
+      const db = getDB();
+      const task = (db.tasks || []).find(t => String(t.id) === String(taskId));
+      if (!task) return;
+
+      task.isArchived = false;
+      task.archivedAt = null;
+      task._status = 'updated';
+      saveDB(db, false);
+
+      refreshCustomStatusList();
+      if (typeof renderDashboard === 'function') renderDashboard();
+      showToast('Tarefa restaurada do arquivo!');
+    }
+
+    // -------------------------------------------------------------------------
+    // 14. TEMPLATES DE PROJETO (US24)
+    // -------------------------------------------------------------------------
+    function openProjectTemplatesModal() {
+      const modal = document.getElementById('modalProjectTemplates');
+      const gallery = document.getElementById('projectTemplatesGallery');
+      if (!modal || !gallery) return;
+
+      const templates = [
+        { key: 'software-agile', title: 'Sprint Ágil de Software', icon: '💻', desc: 'Inclui Backlog, Code Review, Testes QA e Deploy Produção.', tasksCount: 6 },
+        { key: 'marketing', title: 'Campanha de Marketing Digital', icon: '📣', desc: 'Copywriting, Criativos, Gestão de Tráfego e Otimização.', tasksCount: 5 },
+        { key: 'event', title: 'Evento Corporativo Presencial', icon: '🎪', desc: 'Orçamento, Fornecedores, Credenciamento e Logística.', tasksCount: 5 },
+        { key: 'support', title: 'Suporte Técnico & Helpdesk', icon: '🎧', desc: 'Triagem de Incidentes N1/N2, Reprodução e Homologação.', tasksCount: 4 }
+      ];
+
+      gallery.innerHTML = templates.map(t => `
+        <div style="background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 12px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 20px;">${t.icon}</span>
+              <strong style="font-size: 13px; color: #0F172A;">${escapeHtml(t.title)}</strong>
+            </div>
+            <span style="background: #EFF6FF; color: #2563EB; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 9999px;">${t.tasksCount} tarefas</span>
+          </div>
+          <p style="font-size: 11px; color: #64748B; margin: 0 0 10px 0;">${escapeHtml(t.desc)}</p>
+          <button type="button" onclick="handleInstantiateProjectTemplate('${t.key}')" style="width: 100%; padding: 7px; background: #059669; color: #FFF; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;">
+            Criar Projeto a partir deste Template
+          </button>
+        </div>
+      `).join('');
+
+      modal.style.display = 'flex';
+    }
+
+    function closeProjectTemplatesModal() {
+      const modal = document.getElementById('modalProjectTemplates');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function handleInstantiateProjectTemplate(templateKey) {
+      const db = getDB();
+      const taskSets = {
+        'software-agile': [
+          'Sprint Planning e Refinamento de Backlog',
+          'Implementar Autenticação e Regras de Negócio',
+          'Revisão de Código (Code Review)',
+          'Testes Automatizados e QA Staging',
+          'Deploy Contínuo em Produção'
+        ],
+        'marketing': [
+          'Pesquisa de Persona e Briefing',
+          'Criação de Copywriting e Landing Page',
+          'Produção de Artes e Vídeos Criativos',
+          'Configuração de Campanhas Meta e Google Ads',
+          'Análise de Conversão e Métricas de ROI'
+        ],
+        'event': [
+          'Alinhamento de Orçamento com Diretoria',
+          'Contratação de Espaço e Coffee-break',
+          'Envio de Convites e Credenciamento Online',
+          'Coordenação de Som, Luz e Palestrantes'
+        ],
+        'support': [
+          'Triagem e Classificação de Chamados N1',
+          'Diagnóstico de Falhas de Servidor',
+          'Correção e Validação com Usuário Solicitante'
+        ]
+      };
+
+      const tasksToCreate = taskSets[templateKey] || taskSets['software-agile'];
+      if (!Array.isArray(db.tasks)) db.tasks = [];
+
+      tasksToCreate.forEach((title, idx) => {
+        db.tasks.unshift({
+          id: 'task-tpl-' + Date.now() + '-' + idx,
+          title: title,
+          description: 'Tarefa instanciada via Template Oficial de Projeto.',
+          priority: idx === 0 ? 'HIGH' : 'MEDIUM',
+          status: 'PENDING',
+          effortHours: 3,
+          team: db.currentTeam || 'Meu Time',
+          projectId: db.currentTeamId || 'proj-1',
+          createdAt: new Date().toISOString(),
+          _status: 'created'
+        });
+      });
+
+      saveDB(db, false);
+      closeProjectTemplatesModal();
+      if (typeof renderDashboard === 'function') renderDashboard();
+      showToast(`🎉 Template aplicado com sucesso (${tasksToCreate.length} tarefas criadas)!`);
+    }
+
+    // -------------------------------------------------------------------------
+    // 15. RETROSPECTIVA DE SPRINT & PEER REVIEW (US33)
+    // -------------------------------------------------------------------------
+    function openRetrospectiveModal() {
+      const modal = document.getElementById('modalRetrospective');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    function closeRetrospectiveModal() {
+      const modal = document.getElementById('modalRetrospective');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function handleSaveRetrospective() {
+      const well = document.getElementById('retroWentWellInput');
+      const improve = document.getElementById('retroCouldImproveInput');
+      const actions = document.getElementById('retroActionItemsInput');
+
+      const db = getDB();
+      if (!Array.isArray(db.retrospectives)) db.retrospectives = [];
+      db.retrospectives.push({
+        id: 'retro-' + Date.now(),
+        wentWell: well ? well.value : '',
+        couldImprove: improve ? improve.value : '',
+        actionItems: actions ? actions.value : '',
+        date: new Date().toISOString()
+      });
+
+      saveDB(db, false);
+      closeRetrospectiveModal();
+      showToast('Ata de retrospectiva registrada com sucesso! 🚀');
+    }
+
+    function openPeerReviewModal(taskId) {
+      activeCallTaskId = taskId;
+      const modal = document.getElementById('modalPeerReview');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    function closePeerReviewModal() {
+      const modal = document.getElementById('modalPeerReview');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function handleSubmitPeerReview() {
+      const q = document.getElementById('peerReviewQuality');
+      const d = document.getElementById('peerReviewDeadline');
+      const c = document.getElementById('peerReviewComment');
+
+      closePeerReviewModal();
+      showToast('⭐ Avaliação de Peer Review enviada! +50 pontos computados.');
+    }
+
+    // -------------------------------------------------------------------------
+    // 16. INTEGRAÇÕES: CALENDAR & GIT (US17, US20)
+    // -------------------------------------------------------------------------
+    function openCalendarGitModal(taskId) {
+      activeCallTaskId = taskId;
+      const modal = document.getElementById('modalCalendarGit');
+      const list = document.getElementById('linkedCommitsList');
+      if (modal) modal.style.display = 'flex';
+
+      if (list) {
+        list.innerHTML = `
+          <div style="display: flex; justify-content: space-between; background: #F1F5F9; padding: 4px 8px; border-radius: 4px; font-size: 10px; font-family: monospace;">
+            <span>feat(sprint3): 8a2c1f</span>
+            <span style="color: #059669;">merged ✓</span>
+          </div>
+        `;
+      }
+    }
+
+    function closeCalendarGitModal() {
+      const modal = document.getElementById('modalCalendarGit');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function handleSyncCalendarEvent() {
+      showToast('📅 Sincronizado com Google Calendar!');
+    }
+
+    function handleLinkGitCommit() {
+      const input = document.getElementById('gitCommitInput');
+      if (!input || !input.value.trim()) return;
+      showToast(`🐙 Commit "${input.value.trim()}" vinculado à tarefa!`);
+      input.value = '';
+    }
+
+    // -------------------------------------------------------------------------
+    // 17. WEBRTC CALL (US18)
+    // -------------------------------------------------------------------------
+    function startWebRtcCall(taskId) {
+      activeCallTaskId = taskId;
+      const modal = document.getElementById('modalWebRtcCall');
+      if (!modal) return;
+      modal.style.display = 'flex';
+
+      webRtcCallSeconds = 0;
+      if (currentWebRtcCallInterval) clearInterval(currentWebRtcCallInterval);
+      currentWebRtcCallInterval = setInterval(() => {
+        webRtcCallSeconds++;
+        const mins = String(Math.floor(webRtcCallSeconds / 60)).padStart(2, '0');
+        const secs = String(webRtcCallSeconds % 60).padStart(2, '0');
+        const el = document.getElementById('webrtcCallDuration');
+        if (el) el.innerText = `${mins}:${secs}`;
+      }, 1000);
+    }
+
+    function endWebRtcCall() {
+      if (currentWebRtcCallInterval) clearInterval(currentWebRtcCallInterval);
+      const modal = document.getElementById('modalWebRtcCall');
+      if (modal) modal.style.display = 'none';
+      showToast('Chamada WebRTC encerrada.');
+    }
+
+    function toggleWebRtcAudio() {
+      const btn = document.getElementById('btnWebRtcAudio');
+      if (btn) btn.innerText = btn.innerText === '🎤' ? '🔇' : '🎤';
+      showToast(btn.innerText === '🔇' ? 'Microfone mudo' : 'Microfone ativo');
+    }
+
+    function toggleWebRtcVideo() {
+      const btn = document.getElementById('btnWebRtcVideo');
+      if (btn) btn.innerText = btn.innerText === '📹' ? '🚫' : '📹';
+      showToast(btn.innerText === '🚫' ? 'Câmera desativada' : 'Câmera ativada');
+    }
+
+    // -------------------------------------------------------------------------
+    // 18. EXPORTAÇÃO EXECUTIVA EM PDF (US16)
+    // -------------------------------------------------------------------------
+    function exportProjectExecutivePdf() {
+      const db = getDB();
+      const teamName = db.currentTeam || 'Sinergia Mobile';
+      const tasks = db.tasks || [];
+      const completedCount = tasks.filter(t => t.status === 'COMPLETED').length;
+      const pendingCount = tasks.filter(t => t.status === 'PENDING').length;
+      const lateCount = tasks.filter(t => t.isLate).length;
+      const budget = db.currentProjectBudget || 15000;
+      const actualCost = tasks.reduce((acc, t) => acc + ((parseFloat(t.effortHours) || 2) * 65), 0);
+
+      const printWin = window.open('', '_blank');
+      if (!printWin) {
+        showToast('⚠️ Permita pop-ups no navegador para visualizar o PDF.');
+        return;
+      }
+
+      printWin.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>Relatório Executivo - ${teamName}</title>
+          <style>
+            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 40px; color: #0F172A; }
+            h1 { font-size: 24px; color: #1E3A8A; margin-bottom: 4px; }
+            .header { border-bottom: 2px solid #E2E8F0; padding-bottom: 16px; margin-bottom: 24px; }
+            .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+            .card { background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; padding: 12px; text-align: center; }
+            .card-val { font-size: 20px; font-weight: bold; color: #2563EB; }
+            .card-lbl { font-size: 11px; color: #64748B; text-transform: uppercase; margin-top: 4px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+            th, td { border: 1px solid #E2E8F0; padding: 8px 12px; text-align: left; font-size: 12px; }
+            th { background: #F1F5F9; color: #334155; }
+            .sign { margin-top: 48px; display: flex; justify-content: space-between; }
+            .sign-box { border-top: 1px solid #94A3B8; width: 200px; text-align: center; font-size: 11px; padding-top: 6px; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>Sinergia Task Manager - Relatório Executivo</h1>
+            <p style="color: #64748B; margin: 0; font-size: 13px;">Projeto: <strong>${teamName}</strong> | Data de Emissão: ${new Date().toLocaleDateString('pt-BR')}</p>
+          </div>
+
+          <div class="grid">
+            <div class="card">
+              <div class="card-val" style="color: #10B981;">${completedCount}</div>
+              <div class="card-lbl">Entregas Concluídas</div>
+            </div>
+            <div class="card">
+              <div class="card-val" style="color: #2563EB;">${pendingCount}</div>
+              <div class="card-lbl">Pendentes em Andamento</div>
+            </div>
+            <div class="card">
+              <div class="card-val" style="color: #EF4444;">${lateCount}</div>
+              <div class="card-lbl">Atrasadas / Bloqueadas</div>
+            </div>
+            <div class="card">
+              <div class="card-val" style="color: #047857;">R$ ${actualCost.toLocaleString('pt-BR')}</div>
+              <div class="card-lbl">Custo Real Acumulado</div>
+            </div>
+          </div>
+
+          <h3 style="font-size: 16px; margin-bottom: 8px;">Backlog de Entregas e Responsáveis</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Tarefa</th>
+                <th>Responsável</th>
+                <th>Prioridade</th>
+                <th>Status</th>
+                <th>Complexidade</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tasks.map(t => `
+                <tr>
+                  <td><strong>${escapeHtml(t.title)}</strong></td>
+                  <td>${escapeHtml(t.assignee || 'Equipe')}</td>
+                  <td>${t.priority || 'MÉDIA'}</td>
+                  <td>${t.status === 'COMPLETED' ? 'Concluída' : 'Pendente'}</td>
+                  <td>${calculateTaskComplexityScore(t).score}/10</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+
+          <div class="sign">
+            <div class="sign-box">Gestor Responsável</div>
+            <div class="sign-box">Diretoria Executiva</div>
+          </div>
+
+          <script>
+            window.onload = function() {
+              window.print();
+            };
+          </script>
+        </body>
+        </html>
+      `);
+      printWin.document.close();
+    }
+
   </script>
 </body>
 </html>

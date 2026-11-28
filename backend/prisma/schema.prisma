@@ -63,6 +63,56 @@ enum AutomationTrigger {
   ASSIGNED_TO_ME
 }
 
+enum ApprovalStatus {
+  NONE
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+}
+
+enum CostType {
+  FIXED
+  HOURLY
+}
+
+enum ConditionType {
+  SUPPLIER
+  CLIENT
+  BUDGET
+  MATERIAL
+  OTHER
+}
+
+enum AuditAccessType {
+  VIEW
+  EDIT
+  EXPORT
+  PERMISSION_CHANGE
+}
+
+enum ActivityActionType {
+  CREATE
+  UPDATE
+  DELETE
+  COMPLETE
+  APPROVE
+  REJECT
+  COMMENT
+  REORDER
+}
+
+enum GoalPeriod {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
+}
+
 model User {
   id                     String              @id @default(uuid())
   name                   String
@@ -71,29 +121,46 @@ model User {
   avatarUrl              String?
   fcmToken               String?
   quietUntil             DateTime?
+  burnoutThresholdHours  Float?              @default(8.0)
+  continuousWorkDays     Int?                @default(0)
+  lastRestDate           DateTime?
   projectUsers           ProjectMember[]
   tasks                  Task[]              @relation("AssignedTasks")
+  approvedTasks          Task[]              @relation("ApprovedTasks")
   comments               Comment[]
   createdInvites         InviteToken[]
   absences               UserAbsence[]
   assignedChecklistItems TaskChecklistItem[]
+  userGoals              UserGoal[]
+  quickNotes             QuickNote[]
+  peerReviewsConducted   PeerReview[]        @relation("ReviewerUser")
+  activityLogs           ActivityLog[]
+  accessAuditLogs        AccessAuditLog[]
   createdAt              DateTime            @default(now())
   updatedAt              DateTime            @updatedAt
 }
 
 model Project {
-  id          String           @id @default(uuid())
-  name        String
-  description String?
-  color       String?          @default("#2563EB")
-  members     ProjectMember[]
-  tasks       Task[]
-  invites     InviteToken[]
-  tags        Tag[]
-  automations AutomationRule[]
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-  deletedAt   DateTime?
+  id             String           @id @default(uuid())
+  name           String
+  description    String?
+  color          String?          @default("#2563EB")
+  icon           String?          @default("folder")
+  category       String?
+  budget         Float?           @default(0)
+  isArchived     Boolean          @default(false)
+  archivedAt     DateTime?
+  members        ProjectMember[]
+  tasks          Task[]
+  invites        InviteToken[]
+  tags           Tag[]
+  automations    AutomationRule[]
+  customStatuses CustomStatus[]
+  retrospectives Retrospective[]
+  activityLogs   ActivityLog[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  deletedAt      DateTime?
 }
 
 model ProjectMember {
@@ -109,45 +176,218 @@ model ProjectMember {
 }
 
 model Task {
-  id                   String              @id @default(uuid())
+  id                   String                   @id @default(uuid())
   title                String
   description          String?
-  priority             Priority            @default(MEDIUM)
-  status               TaskStatus          @default(PENDING)
-  effortHours          Float?              @default(0)
+  priority             Priority                 @default(MEDIUM)
+  status               TaskStatus               @default(PENDING)
+  effortHours          Float?                   @default(0)
   startDate            DateTime?
   dueDate              DateTime?
   projectId            String
-  project              Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project              Project                  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   assigneeId           String?
-  assignee             User?               @relation("AssignedTasks", fields: [assigneeId], references: [id])
-  assignmentStatus     AssignmentStatus    @default(ACCEPTED)
+  assignee             User?                    @relation("AssignedTasks", fields: [assigneeId], references: [id])
+  assignmentStatus     AssignmentStatus         @default(ACCEPTED)
   declinedReason       String?
-  isRecurring          Boolean             @default(false)
+  approvalStatus       ApprovalStatus           @default(NONE)
+  approvedById         String?
+  approvedBy           User?                    @relation("ApprovedTasks", fields: [approvedById], references: [id])
+  approvedAt           DateTime?
+  rejectionReason      String?
+  latitude             Float?
+  longitude            Float?
+  locationName         String?
+  locationRadius       Float?                   @default(100)
+  costType             CostType?                @default(HOURLY)
+  costRate             Float?                   @default(0)
+  totalCost            Float?                   @default(0)
+  isArchived           Boolean                  @default(false)
+  archivedAt           DateTime?
+  customStatusId       String?
+  customStatus         CustomStatus?            @relation(fields: [customStatusId], references: [id])
+  isRecurring          Boolean                  @default(false)
   recurrenceInterval   RecurrenceInterval?
   recurrenceEnd        DateTime?
   maxOccurrences       Int?
-  currentOccurrence    Int                 @default(1)
-  rotationUserIds      String[]            @default([])
-  currentRotationIndex Int                 @default(0)
+  currentOccurrence    Int                      @default(1)
+  rotationUserIds      String[]                 @default([])
+  currentRotationIndex Int                      @default(0)
   parentTaskId         String?
-  parentTask           Task?               @relation("SubTasks", fields: [parentTaskId], references: [id])
-  subTasks             Task[]              @relation("SubTasks")
+  parentTask           Task?                    @relation("SubTasks", fields: [parentTaskId], references: [id])
+  subTasks             Task[]                   @relation("SubTasks")
   tags                 TaskTag[]
   comments             Comment[]
   attachments          Attachment[]
-  dependencies         TaskDependency[]    @relation("TaskDependencies")
-  prerequisites        TaskDependency[]    @relation("TaskPrerequisites")
+  dependencies         TaskDependency[]         @relation("TaskDependencies")
+  prerequisites        TaskDependency[]         @relation("TaskPrerequisites")
   checklist            TaskChecklistItem[]
-  version              Int                 @default(1) // US06: Lock Otimista
-  createdAt            DateTime            @default(now())
-  updatedAt            DateTime            @updatedAt
+  conditions           ExternalCondition[]
+  peerReviews          PeerReview[]
+  accuracyLogs         EstimationAccuracyLog[]
+  version              Int                      @default(1) // US06: Lock Otimista
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
   deletedAt            DateTime?
 
   @@index([projectId])
   @@index([assigneeId])
   @@index([parentTaskId])
   @@index([updatedAt])
+}
+
+model ProjectTemplate {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  category    String?
+  tasksJson   String   // JSON com tarefas predefinidas, esforço e dependências
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model TaskPreset {
+  id            String   @id @default(uuid())
+  title         String
+  description   String?
+  defaultEffort Float    @default(2.0)
+  category      String?  // Ex: "Reunião", "Relatório", "Review"
+  icon          String?  @default("check-square")
+  createdAt     DateTime @default(now())
+}
+
+model CustomStatus {
+  id               String   @id @default(uuid())
+  projectId        String
+  project          Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name             String
+  color            String   @default("#64748B")
+  icon             String?  @default("circle")
+  orderIndex       Int      @default(0)
+  isCompletedType  Boolean  @default(false)
+  tasks            Task[]
+  createdAt        DateTime @default(now())
+
+  @@index([projectId])
+}
+
+model ActivityLog {
+  id          String             @id @default(uuid())
+  projectId   String
+  project     Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  taskId      String?
+  userId      String
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userName    String
+  userAvatar  String?
+  actionType  ActivityActionType @default(UPDATE)
+  detailsJson String?
+  createdAt   DateTime           @default(now())
+
+  @@index([projectId, createdAt])
+}
+
+model AccessAuditLog {
+  id         String          @id @default(uuid())
+  projectId  String?
+  taskId     String?
+  userId     String
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userName   String
+  ipAddress  String?
+  accessType AuditAccessType @default(VIEW)
+  details    String?
+  createdAt  DateTime        @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model UserGoal {
+  id                   String     @id @default(uuid())
+  userId               String
+  user                 User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId            String?
+  period               GoalPeriod @default(DAILY)
+  targetCompletedTasks Int        @default(5)
+  targetHours          Float?     @default(8.0)
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+
+  @@index([userId, period])
+}
+
+model PeerReview {
+  id              String       @id @default(uuid())
+  taskId          String
+  task            Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  reviewerId      String
+  reviewer        User         @relation("ReviewerUser", fields: [reviewerId], references: [id], onDelete: Cascade)
+  reviewerName    String
+  status          ReviewStatus @default(PENDING)
+  qualityRating   Int          @default(5)
+  deadlineRating  Int          @default(5)
+  executionRating Int          @default(5)
+  feedbackText    String?
+  createdAt       DateTime     @default(now())
+
+  @@index([taskId])
+  @@index([reviewerId])
+}
+
+model Retrospective {
+  id              String   @id @default(uuid())
+  projectId       String
+  project         Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title           String
+  whatWentWell    String
+  whatCanImprove  String
+  actionItemsJson String
+  conductedById   String
+  conductedAt     DateTime @default(now())
+
+  @@index([projectId])
+}
+
+model ExternalCondition {
+  id            String        @id @default(uuid())
+  taskId        String
+  task          Task          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  description   String
+  conditionType ConditionType @default(SUPPLIER)
+  isMet         Boolean       @default(false)
+  dueDate       DateTime?
+  metAt         DateTime?
+  createdAt     DateTime      @default(now())
+
+  @@index([taskId])
+}
+
+model EstimationAccuracyLog {
+  id                 String   @id @default(uuid())
+  taskId             String
+  task               Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId             String
+  estimatedHours     Float
+  actualHours        Float
+  varianceHours      Float
+  accuracyPercentage Float
+  createdAt          DateTime @default(now())
+
+  @@index([taskId, userId])
+}
+
+model QuickNote {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId       String?
+  content         String
+  isConverted     Boolean  @default(false)
+  convertedTaskId String?
+  createdAt       DateTime @default(now())
+
+  @@index([userId, isConverted])
 }
 
 model TaskDependency {

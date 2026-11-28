@@ -2,7 +2,10 @@ import {
   User, Project, ProjectMember, Task, Tag, Comment, Attachment, InviteToken,
   Role, Priority, TaskStatus,
   TaskDependency, TaskChecklistItem, UserAbsence, AutomationRule,
-  DependencyType, AbsenceType, AssignmentStatus, RecurrenceInterval, AutomationTrigger
+  DependencyType, AbsenceType, AssignmentStatus, RecurrenceInterval, AutomationTrigger,
+  ApprovalStatus, CostType, ConditionType, AuditAccessType, ActivityActionType, GoalPeriod, ReviewStatus,
+  ProjectTemplate, TaskPreset, CustomStatus, ActivityLog, AccessAuditLog,
+  UserGoal, PeerReview, Retrospective, ExternalCondition, EstimationAccuracyLog, QuickNote
 } from './types';
 import { v4 as uuidv4 } from 'uuid';
 import { prisma } from './prisma';
@@ -31,6 +34,19 @@ export class AppRepository {
   taskChecklists: Map<string, TaskChecklistItem> = new Map();
   userAbsences: Map<string, UserAbsence> = new Map();
   automationRules: Map<string, AutomationRule> = new Map();
+
+  // Sprint 3 collections
+  projectTemplates: Map<string, ProjectTemplate> = new Map();
+  taskPresets: Map<string, TaskPreset> = new Map();
+  customStatuses: Map<string, CustomStatus> = new Map();
+  activityLogs: Map<string, ActivityLog> = new Map();
+  accessAuditLogs: Map<string, AccessAuditLog> = new Map();
+  userGoals: Map<string, UserGoal> = new Map();
+  peerReviews: Map<string, PeerReview> = new Map();
+  retrospectives: Map<string, Retrospective> = new Map();
+  externalConditions: Map<string, ExternalCondition> = new Map();
+  estimationAccuracyLogs: Map<string, EstimationAccuracyLog> = new Map();
+  quickNotes: Map<string, QuickNote> = new Map();
 
   // Change log for delta sync
   changeLogs: Array<{
@@ -255,6 +271,133 @@ export class AppRepository {
       updatedAt: new Date()
     };
     this.automationRules.set(auto1.id, auto1);
+
+    // --- Sprint 3 Seed Data ---
+    // Task Presets (US24)
+    const preset1: TaskPreset = {
+      id: 'preset-001',
+      title: 'Reunião de Alinhamento / Daily',
+      description: 'Reunião rápida de alinhamento com a equipe (15 a 30 minutos)',
+      defaultEffort: 0.5,
+      category: 'Reunião',
+      icon: 'video',
+      createdAt: new Date()
+    };
+    const preset2: TaskPreset = {
+      id: 'preset-002',
+      title: 'Revisão de Código (Code Review)',
+      description: 'Inspeção técnica de Pull Request e boas práticas de arquitetura',
+      defaultEffort: 1.5,
+      category: 'Qualidade',
+      icon: 'code',
+      createdAt: new Date()
+    };
+    const preset3: TaskPreset = {
+      id: 'preset-003',
+      title: 'Entrega de Relatório Executivo',
+      description: 'Elaboração e conferência de métricas e status report',
+      defaultEffort: 3.0,
+      category: 'Relatório',
+      icon: 'file-text',
+      createdAt: new Date()
+    };
+    this.taskPresets.set(preset1.id, preset1);
+    this.taskPresets.set(preset2.id, preset2);
+    this.taskPresets.set(preset3.id, preset3);
+
+    // Project Templates (US24)
+    const tpl1: ProjectTemplate = {
+      id: 'tpl-001',
+      name: 'Template Ágil / Sprint Scrum',
+      description: 'Estrutura padrão com planejamento, desenvolvimento, code review e retrospectiva',
+      category: 'Desenvolvimento de Software',
+      tasksJson: JSON.stringify([
+        { title: 'Planejamento da Sprint', effortHours: 4, priority: 'HIGH' },
+        { title: 'Desenvolvimento das User Stories', effortHours: 16, priority: 'MEDIUM' },
+        { title: 'Revisão por Pares & Testes', effortHours: 6, priority: 'HIGH' },
+        { title: 'Retrospectiva do Projeto', effortHours: 2, priority: 'LOW' }
+      ]),
+      createdById: user1.id,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    this.projectTemplates.set(tpl1.id, tpl1);
+
+    // Custom Statuses (US26)
+    const cs1: CustomStatus = {
+      id: 'cs-001',
+      projectId: project1.id,
+      name: 'Em Revisão',
+      color: '#8B5CF6',
+      icon: 'eye',
+      orderIndex: 3,
+      isCompletedType: false,
+      createdAt: new Date()
+    };
+    const cs2: CustomStatus = {
+      id: 'cs-002',
+      projectId: project1.id,
+      name: 'Aguardando Insumo',
+      color: '#F59E0B',
+      icon: 'pause-circle',
+      orderIndex: 4,
+      isCompletedType: false,
+      createdAt: new Date()
+    };
+    this.customStatuses.set(cs1.id, cs1);
+    this.customStatuses.set(cs2.id, cs2);
+
+    // Quick Note (US35)
+    const note1: QuickNote = {
+      id: 'note-001',
+      userId: user1.id,
+      projectId: project1.id,
+      content: 'Verificar latência das chamadas WebRTC na rede móvel 4G',
+      isConverted: false,
+      convertedTaskId: null,
+      createdAt: new Date()
+    };
+    this.quickNotes.set(note1.id, note1);
+
+    // User Goal (US29)
+    const goal1: UserGoal = {
+      id: 'goal-001',
+      userId: user1.id,
+      projectId: project1.id,
+      period: 'DAILY',
+      targetCompletedTasks: 5,
+      targetHours: 8.0,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    this.userGoals.set(goal1.id, goal1);
+
+    // External Condition (US34)
+    const extCond1: ExternalCondition = {
+      id: 'cond-001',
+      taskId: task1.id,
+      description: 'Liberação de credenciais de API do cliente corporativo',
+      conditionType: 'CLIENT',
+      isMet: false,
+      dueDate: new Date(Date.now() + 86400000 * 3),
+      metAt: null,
+      createdAt: new Date()
+    };
+    this.externalConditions.set(extCond1.id, extCond1);
+
+    // Activity Log inicial (US27)
+    const actLog1: ActivityLog = {
+      id: 'act-001',
+      projectId: project1.id,
+      taskId: task1.id,
+      userId: user1.id,
+      userName: user1.name,
+      userAvatar: user1.avatarUrl,
+      actionType: 'CREATE',
+      detailsJson: JSON.stringify({ message: 'Projeto e tarefas iniciais criados com sucesso' }),
+      createdAt: new Date()
+    };
+    this.activityLogs.set(actLog1.id, actLog1);
   }
 
   logChange(table: string, recordId: string, action: 'created' | 'updated' | 'deleted') {
@@ -1308,6 +1451,323 @@ export class AppRepository {
       return user;
     }
     return undefined;
+  }
+
+  // ==========================================
+  // SPRINT 3: DATA ACCESS & REPOSITORY HELPERS
+  // ==========================================
+
+  // --- US16: Aprovação de Tarefas Concluídas ---
+  updateTaskApproval(taskId: string, status: ApprovalStatus, approvedById?: string, rejectionReason?: string): Task | undefined {
+    const task = this.tasks.get(taskId);
+    if (!task) return undefined;
+    task.approvalStatus = status;
+    if (status === 'APPROVED') {
+      task.approvedById = approvedById || null;
+      task.approvedAt = new Date();
+      task.rejectionReason = null;
+    } else if (status === 'REJECTED') {
+      task.status = 'IN_PROGRESS';
+      task.rejectionReason = rejectionReason || 'Revisão solicitada pelo gestor.';
+    }
+    task.updatedAt = new Date();
+    this.logChange('tasks', task.id, 'updated');
+    return task;
+  }
+
+  // --- US24: Modelos de Projetos e Presets de Tarefas ---
+  getProjectTemplates(): ProjectTemplate[] {
+    return Array.from(this.projectTemplates.values());
+  }
+
+  createProjectTemplate(data: Partial<ProjectTemplate>): ProjectTemplate {
+    const id = data.id || 'tpl-' + uuidv4().slice(0, 8);
+    const template: ProjectTemplate = {
+      id,
+      name: data.name || 'Novo Modelo de Projeto',
+      description: data.description || null,
+      category: data.category || 'Geral',
+      tasksJson: data.tasksJson || '[]',
+      createdById: data.createdById || null,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    this.projectTemplates.set(id, template);
+    this.logChange('projectTemplates', id, 'created');
+    return template;
+  }
+
+  getTaskPresets(): TaskPreset[] {
+    return Array.from(this.taskPresets.values());
+  }
+
+  createTaskPreset(data: Partial<TaskPreset>): TaskPreset {
+    const id = data.id || 'preset-' + uuidv4().slice(0, 8);
+    const preset: TaskPreset = {
+      id,
+      title: data.title || 'Nova Atividade',
+      description: data.description || null,
+      defaultEffort: data.defaultEffort || 2.0,
+      category: data.category || 'Geral',
+      icon: data.icon || 'check-square',
+      createdAt: new Date()
+    };
+    this.taskPresets.set(id, preset);
+    return preset;
+  }
+
+  // --- US25: Custos Financeiros e Orçamento ---
+  calculateProjectCosts(projectId: string): { totalEstimatedCost: number; actualCost: number; tasksCount: number } {
+    const tasks = Array.from(this.tasks.values()).filter(t => t.projectId === projectId && !t.deletedAt);
+    let totalEstimatedCost = 0;
+    let actualCost = 0;
+
+    tasks.forEach(t => {
+      const rate = t.costRate || 50; // taxa padrão R$ 50/h se não informada
+      const hours = t.effortHours || 4;
+      const taskCost = t.costType === 'FIXED' ? (t.costRate || 200) : (hours * rate);
+      totalEstimatedCost += taskCost;
+      if (t.status === 'COMPLETED') {
+        actualCost += taskCost;
+      }
+    });
+
+    return { totalEstimatedCost, actualCost, tasksCount: tasks.length };
+  }
+
+  // --- US26: Status Personalizados e Arquivamento ---
+  getCustomStatuses(projectId?: string): CustomStatus[] {
+    if (!projectId) return Array.from(this.customStatuses.values());
+    return Array.from(this.customStatuses.values()).filter(cs => cs.projectId === projectId || cs.projectId === 'proj-sinergia-001');
+  }
+
+  createCustomStatus(data: Partial<CustomStatus>): CustomStatus {
+    const id = data.id || 'cs-' + uuidv4().slice(0, 8);
+    const status: CustomStatus = {
+      id,
+      projectId: data.projectId || 'proj-sinergia-001',
+      name: data.name || 'Novo Status',
+      color: data.color || '#64748B',
+      icon: data.icon || 'circle',
+      orderIndex: data.orderIndex || 0,
+      isCompletedType: Boolean(data.isCompletedType),
+      createdAt: new Date()
+    };
+    this.customStatuses.set(id, status);
+    return status;
+  }
+
+  deleteCustomStatus(id: string): boolean {
+    return this.customStatuses.delete(id);
+  }
+
+  archiveTask(taskId: string, isArchived: boolean = true): Task | undefined {
+    const task = this.tasks.get(taskId);
+    if (!task) return undefined;
+    task.isArchived = isArchived;
+    task.archivedAt = isArchived ? new Date() : null;
+    task.updatedAt = new Date();
+    this.logChange('tasks', task.id, 'updated');
+    return task;
+  }
+
+  // --- US27: Feed Cronológico e Auditoria de Acessos ---
+  getActivityLogs(projectId?: string): ActivityLog[] {
+    const logs = Array.from(this.activityLogs.values());
+    if (!projectId) return logs.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    return logs
+      .filter(l => l.projectId === projectId || l.projectId === 'proj-sinergia-001')
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  addActivityLog(data: Partial<ActivityLog>): ActivityLog {
+    const id = data.id || 'act-' + uuidv4().slice(0, 8);
+    const log: ActivityLog = {
+      id,
+      projectId: data.projectId || 'proj-sinergia-001',
+      taskId: data.taskId || null,
+      userId: data.userId || 'user-davi-001',
+      userName: data.userName || 'Davi Marinho',
+      userAvatar: data.userAvatar || null,
+      actionType: data.actionType || 'UPDATE',
+      detailsJson: data.detailsJson || null,
+      createdAt: new Date()
+    };
+    this.activityLogs.set(id, log);
+    return log;
+  }
+
+  getAccessAuditLogs(userId?: string): AccessAuditLog[] {
+    const logs = Array.from(this.accessAuditLogs.values());
+    if (!userId) return logs.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    return logs.filter(l => l.userId === userId).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  addAccessAuditLog(data: Partial<AccessAuditLog>): AccessAuditLog {
+    const id = data.id || 'audit-' + uuidv4().slice(0, 8);
+    const log: AccessAuditLog = {
+      id,
+      projectId: data.projectId || null,
+      taskId: data.taskId || null,
+      userId: data.userId || 'user-davi-001',
+      userName: data.userName || 'Davi Marinho',
+      ipAddress: data.ipAddress || '127.0.0.1',
+      accessType: data.accessType || 'VIEW',
+      details: data.details || null,
+      createdAt: new Date()
+    };
+    this.accessAuditLogs.set(id, log);
+    return log;
+  }
+
+  // --- US29: Metas Individuais & Prevenção de Fadiga ---
+  getUserGoals(userId: string): UserGoal[] {
+    return Array.from(this.userGoals.values()).filter(g => g.userId === userId);
+  }
+
+  setUserGoal(data: Partial<UserGoal>): UserGoal {
+    const id = data.id || 'goal-' + uuidv4().slice(0, 8);
+    const goal: UserGoal = {
+      id,
+      userId: data.userId || 'user-davi-001',
+      projectId: data.projectId || null,
+      period: data.period || 'DAILY',
+      targetCompletedTasks: data.targetCompletedTasks || 5,
+      targetHours: data.targetHours || 8.0,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    this.userGoals.set(id, goal);
+    return goal;
+  }
+
+  // --- US33: Peer Review & Retrospectivas ---
+  getPeerReviews(taskId: string): PeerReview[] {
+    return Array.from(this.peerReviews.values()).filter(pr => pr.taskId === taskId);
+  }
+
+  createPeerReview(data: Partial<PeerReview>): PeerReview {
+    const id = data.id || 'rev-' + uuidv4().slice(0, 8);
+    const review: PeerReview = {
+      id,
+      taskId: data.taskId!,
+      reviewerId: data.reviewerId || 'user-ana-002',
+      reviewerName: data.reviewerName || 'Ana Beatriz',
+      status: data.status || 'PENDING',
+      qualityRating: data.qualityRating || 5,
+      deadlineRating: data.deadlineRating || 5,
+      executionRating: data.executionRating || 5,
+      feedbackText: data.feedbackText || null,
+      createdAt: new Date()
+    };
+    this.peerReviews.set(id, review);
+    return review;
+  }
+
+  getRetrospectives(projectId: string): Retrospective[] {
+    return Array.from(this.retrospectives.values()).filter(r => r.projectId === projectId);
+  }
+
+  createRetrospective(data: Partial<Retrospective>): Retrospective {
+    const id = data.id || 'retro-' + uuidv4().slice(0, 8);
+    const retro: Retrospective = {
+      id,
+      projectId: data.projectId || 'proj-sinergia-001',
+      title: data.title || 'Retrospectiva de Entrega',
+      whatWentWell: data.whatWentWell || '',
+      whatCanImprove: data.whatCanImprove || '',
+      actionItemsJson: data.actionItemsJson || '[]',
+      conductedById: data.conductedById || 'user-davi-001',
+      conductedAt: new Date()
+    };
+    this.retrospectives.set(id, retro);
+    return retro;
+  }
+
+  // --- US34: Condições Externas e Acurácia de Estimativas ---
+  getExternalConditions(taskId: string): ExternalCondition[] {
+    return Array.from(this.externalConditions.values()).filter(ec => ec.taskId === taskId);
+  }
+
+  addExternalCondition(data: Partial<ExternalCondition>): ExternalCondition {
+    const id = data.id || 'cond-' + uuidv4().slice(0, 8);
+    const cond: ExternalCondition = {
+      id,
+      taskId: data.taskId!,
+      description: data.description || 'Condição Externa',
+      conditionType: data.conditionType || 'SUPPLIER',
+      isMet: Boolean(data.isMet),
+      dueDate: data.dueDate || null,
+      metAt: data.isMet ? new Date() : null,
+      createdAt: new Date()
+    };
+    this.externalConditions.set(id, cond);
+    return cond;
+  }
+
+  toggleExternalCondition(id: string, isMet: boolean): ExternalCondition | undefined {
+    const cond = this.externalConditions.get(id);
+    if (!cond) return undefined;
+    cond.isMet = isMet;
+    cond.metAt = isMet ? new Date() : null;
+    return cond;
+  }
+
+  getEstimationAccuracyLogs(userId?: string): EstimationAccuracyLog[] {
+    const logs = Array.from(this.estimationAccuracyLogs.values());
+    if (!userId) return logs;
+    return logs.filter(l => l.userId === userId);
+  }
+
+  addEstimationAccuracyLog(data: Partial<EstimationAccuracyLog>): EstimationAccuracyLog {
+    const id = data.id || 'acc-' + uuidv4().slice(0, 8);
+    const estimated = data.estimatedHours || 4;
+    const actual = data.actualHours || 4;
+    const variance = Math.abs(actual - estimated);
+    const accuracy = estimated > 0 ? Math.max(0, Math.min(100, Math.round((1 - variance / Math.max(actual, estimated)) * 100))) : 100;
+
+    const log: EstimationAccuracyLog = {
+      id,
+      taskId: data.taskId || 'task-gen',
+      userId: data.userId || 'user-davi-001',
+      estimatedHours: estimated,
+      actualHours: actual,
+      varianceHours: variance,
+      accuracyPercentage: accuracy,
+      createdAt: new Date()
+    };
+    this.estimationAccuracyLogs.set(id, log);
+    return log;
+  }
+
+  // --- US35: Quick Notes (Anotações Rápidas na Caixa de Entrada) ---
+  getQuickNotes(userId?: string): QuickNote[] {
+    const notes = Array.from(this.quickNotes.values());
+    if (!userId) return notes.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    return notes.filter(n => n.userId === userId).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  createQuickNote(data: Partial<QuickNote>): QuickNote {
+    const id = data.id || 'note-' + uuidv4().slice(0, 8);
+    const note: QuickNote = {
+      id,
+      userId: data.userId || 'user-davi-001',
+      projectId: data.projectId || null,
+      content: data.content || '',
+      isConverted: false,
+      convertedTaskId: null,
+      createdAt: new Date()
+    };
+    this.quickNotes.set(id, note);
+    return note;
+  }
+
+  convertQuickNote(id: string, convertedTaskId: string): QuickNote | undefined {
+    const note = this.quickNotes.get(id);
+    if (!note) return undefined;
+    note.isConverted = true;
+    note.convertedTaskId = convertedTaskId;
+    return note;
   }
 }
 
