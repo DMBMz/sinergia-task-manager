@@ -220,6 +220,145 @@
       to { transform: translateY(0); opacity: 1; }
     }
 
+    
+    /* =========================================================================
+       UX & MOBILE DESIGN SYSTEM: BOTTOM SHEETS, SWIPE-TO-ACTION, DARK MODE
+       ========================================================================= */
+
+    /* Variáveis Globais de Cores & Dark Mode */
+    :root {
+      --bg-app: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --border-main: #E2E8F0;
+      --sheet-handle: #CBD5E1;
+      --sheet-bg: #FFFFFF;
+    }
+
+    body.dark-mode {
+      --bg-app: #0B0F19 !important;
+      --bg-card: #131B2E !important;
+      --text-main: #F8FAFC !important;
+      --text-muted: #94A3B8 !important;
+      --border-main: #1E293B !important;
+      --sheet-handle: #334155 !important;
+      --sheet-bg: #131B2E !important;
+      background-color: #0B0F19 !important;
+      color: #F8FAFC !important;
+    }
+
+    body.dark-mode .screen-view {
+      background-color: #0B0F19 !important;
+      color: #F8FAFC !important;
+    }
+
+    body.dark-mode .modal-card {
+      background-color: #131B2E !important;
+      color: #F8FAFC !important;
+      border: 1px solid #1E293B !important;
+    }
+
+    body.dark-mode .dash-task-item {
+      background-color: #131B2E !important;
+      border-color: #1E293B !important;
+      color: #F8FAFC !important;
+    }
+
+    body.dark-mode input, body.dark-mode textarea, body.dark-mode select {
+      background-color: #0B0F19 !important;
+      color: #F8FAFC !important;
+      border-color: #334155 !important;
+    }
+
+    /* Bottom Sheets no Mobile com Drag Handle */
+    @media (max-width: 640px) {
+      .modal-overlay {
+        align-items: flex-end !important;
+        padding: 0 !important;
+        background: rgba(11, 15, 25, 0.75) !important;
+      }
+      .modal-card {
+        border-radius: 24px 24px 0 0 !important;
+        max-height: 88vh !important;
+        animation: slideUpBottomSheet 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35) !important;
+        position: relative;
+        padding-top: 14px !important;
+      }
+      .modal-card::before {
+        content: '';
+        display: block;
+        width: 38px;
+        height: 5px;
+        background: var(--sheet-handle, #CBD5E1);
+        border-radius: 9999px;
+        margin: 0 auto 12px auto;
+        opacity: 0.8;
+      }
+    }
+
+    @keyframes slideUpBottomSheet {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    /* Swipe-to-Action nos Cards */
+    .swipe-container {
+      position: relative;
+      overflow: hidden;
+      border-radius: 14px;
+      margin-bottom: 8px;
+      touch-action: pan-y;
+    }
+
+    .swipe-action-bg {
+      position: absolute;
+      top: 0; bottom: 0; left: 0; right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      font-weight: 800;
+      font-size: 12px;
+      color: #FFFFFF;
+      border-radius: 14px;
+      pointer-events: none;
+    }
+
+    .swipe-action-left {
+      background: #10B981;
+      justify-content: flex-start;
+      gap: 6px;
+    }
+
+    .swipe-action-right {
+      background: #F59E0B;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .dash-task-item {
+      position: relative;
+      z-index: 2;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s;
+      user-select: none;
+    }
+
+    .dash-task-item.swiping {
+      transition: none !important;
+    }
+
+    /* Confetti Canvas */
+    #confettiCanvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      pointer-events: none;
+      z-index: 99999;
+    }
+
+
     /* Modal Genérico */
     .modal-overlay.active { display: flex !important; }
     .modal-overlay {
@@ -1496,6 +1635,11 @@
             <div onclick="openQRScannerModal()" title="Escanear QR Code" style="position: relative; width: 32px; height: 32px; border-radius: 8px; background: #FFFFFF; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; color: #2563EB;">
               <svg class="svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
             </div>
+            
+            <!-- Botão Alternador de Tema Escuro / Claro (OLED Dark Mode) -->
+            <div id="btnThemeToggleDash" onclick="toggleThemeMode()" title="Alternar Modo Escuro" style="position: relative; width: 32px; height: 32px; border-radius: 8px; background: #FFFFFF; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 15px;">
+              🌙
+            </div>
             <div onclick="openNotificationCenter()" style="position: relative; width: 32px; height: 32px; border-radius: 8px; background: #FFFFFF; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer;">
               <svg class="svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
               <span id="notifBadge" style="display: none; position: absolute; top: -3px; right: -3px; background: #EF4444; color: #FFFFFF; font-size: 9px; font-weight: 800; border-radius: 9999px; min-width: 15px; height: 15px; display: flex; align-items: center; justify-content: center; padding: 0 3px; border: 1.5px solid #FFFFFF;">0</span>
@@ -1876,7 +2020,7 @@
 
           <!-- Sprint 3 Toolbar: Módulos de Gestão, Inteligência & Governança -->
           <div style="padding: 0 16px 10px 16px;">
-            <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;">
+            <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none;">
               <button type="button" onclick="openFinancesModal()" style="display: inline-flex; align-items: center; gap: 4px; background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; border-radius: 9999px; padding: 4px 10px; font-size: 10px; font-weight: 700; white-space: nowrap; cursor: pointer;">💰 Finanças & Custo</button>
               <button type="button" onclick="openProductivityModal()" style="display: inline-flex; align-items: center; gap: 4px; background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; border-radius: 9999px; padding: 4px 10px; font-size: 10px; font-weight: 700; white-space: nowrap; cursor: pointer;">📊 Produtividade</button>
               <button type="button" onclick="openRunwayModal()" style="display: inline-flex; align-items: center; gap: 4px; background: #F5F3FF; color: #6D28D9; border: 1px solid #DDD6FE; border-radius: 9999px; padding: 4px 10px; font-size: 10px; font-weight: 700; white-space: nowrap; cursor: pointer;">📈 Projeção Runway</button>
@@ -5566,6 +5710,7 @@
 
       if (task.status === 'COMPLETED') {
         showToast('🎉 Tarefa marcada como concluída!');
+        if (typeof triggerConfetti === 'function') triggerConfetti();
         if (typeof handleTaskCompletedOnda3Hooks === 'function') handleTaskCompletedOnda3Hooks(task, db);
         saveDB(db, false);
         renderDashboard();
@@ -5772,6 +5917,13 @@
         </div>
         ${inlineSubtasksHtml}
       `;
+      if (typeof attachSwipeGestureToCard === 'function') {
+        const res = attachSwipeGestureToCard(item, task);
+        if (res && res.container) {
+          res.container.appendChild(item);
+          return res.container;
+        }
+      }
       return item;
     }
 
@@ -14992,12 +15144,245 @@
               window.print();
             };
           </scr' + 'ipt>
-        </body>
+          <!-- Canvas de Celebração e Confetes Hápticos -->
+  <canvas id="confettiCanvas"></canvas>
+
+</body>
         </html>
       `);
       printWin.document.close();
     }
 
-  </script>
+  
+
+    // =========================================================================
+    // UX & MOBILE INTERACTIONS: SWIPE-TO-ACTION, HAPTICS, CONFETTI & DARK MODE
+    // =========================================================================
+
+    // 1. Alternador de Tema Escuro (Dark Mode)
+    function initThemeMode() {
+      const saved = localStorage.getItem('sinergia_theme_mode');
+      if (saved === 'dark') {
+        document.body.classList.add('dark-mode');
+        updateThemeToggleIcons('☀️');
+      } else {
+        document.body.classList.remove('dark-mode');
+        updateThemeToggleIcons('🌙');
+      }
+    }
+
+    function toggleThemeMode() {
+      const isDark = document.body.classList.toggle('dark-mode');
+      localStorage.setItem('sinergia_theme_mode', isDark ? 'dark' : 'light');
+      updateThemeToggleIcons(isDark ? '☀️' : '🌙');
+      triggerHaptic(15);
+      showToast(isDark ? '🌙 Modo Escuro Ativado (OLED)' : '☀️ Modo Claro Ativado');
+    }
+
+    function updateThemeToggleIcons(icon) {
+      const btn1 = document.getElementById('btnThemeToggleDash');
+      if (btn1) btn1.innerText = icon;
+    }
+
+    // 2. Haptic Feedback Seguro
+    function triggerHaptic(duration = 20) {
+      try {
+        if (typeof navigator !== 'undefined' && navigator.vibrate) {
+          navigator.vibrate(duration);
+        }
+      } catch (e) {}
+    }
+
+    // 3. Efeito de Confetes (Canvas Particle Explosion)
+    function triggerConfetti() {
+      triggerHaptic(35);
+      const canvas = document.getElementById('confettiCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const particles = [];
+      const colors = ['#10B981', '#2563EB', '#F59E0B', '#EC4899', '#8B5CF6'];
+
+      for (let i = 0; i < 45; i++) {
+        particles.push({
+          x: canvas.width / 2,
+          y: canvas.height * 0.45,
+          vx: (Math.random() - 0.5) * 12,
+          vy: (Math.random() - 0.7) * 14,
+          size: Math.random() * 6 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          opacity: 1
+        });
+      }
+
+      let frame = 0;
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let activeCount = 0;
+
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.35; // Gravidade
+          p.opacity -= 0.02;
+
+          if (p.opacity > 0) {
+            activeCount++;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.opacity);
+            ctx.fillStyle = p.color;
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rotation * Math.PI / 180);
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+            ctx.restore();
+          }
+        });
+
+        frame++;
+        if (activeCount > 0 && frame < 80) {
+          requestAnimationFrame(animate);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      animate();
+    }
+
+    // 4. Anexar Gestos de Swipe no Card de Tarefas (Swipe Right = Concluir / Swipe Left = +1 Dia)
+    function attachSwipeGestureToCard(item, task) {
+      if (!item || !task) return;
+
+      let startX = 0;
+      let startY = 0;
+      let diffX = 0;
+      let isSwiping = false;
+      let isVerticalScroll = false;
+
+      // Wrapper com fundos de ação
+      const container = document.createElement('div');
+      container.className = 'swipe-container';
+
+      const bgRight = document.createElement('div');
+      bgRight.className = 'swipe-action-bg swipe-action-left';
+      bgRight.innerHTML = '<span>✅ Concluir Tarefa</span>';
+
+      const bgLeft = document.createElement('div');
+      bgLeft.className = 'swipe-action-bg swipe-action-right';
+      bgLeft.innerHTML = '<span>⏰ +1 Dia</span>';
+
+      container.appendChild(bgRight);
+      container.appendChild(bgLeft);
+
+      item.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        diffX = 0;
+        isSwiping = false;
+        isVerticalScroll = false;
+        item.classList.add('swiping');
+      }, { passive: true });
+
+      item.addEventListener('touchmove', (e) => {
+        if (isVerticalScroll || e.touches.length !== 1) return;
+
+        const currentX = e.touches[0].clientX;
+        const currentY = e.touches[0].clientY;
+        const currentDiffX = currentX - startX;
+        const currentDiffY = currentY - startY;
+
+        // Se o movimento vertical for maior, permite o scroll natural da lista
+        if (!isSwiping && Math.abs(currentDiffY) > Math.abs(currentDiffX) && Math.abs(currentDiffY) > 8) {
+          isVerticalScroll = true;
+          item.classList.remove('swiping');
+          item.style.transform = '';
+          return;
+        }
+
+        if (Math.abs(currentDiffX) > 10) {
+          isSwiping = true;
+          diffX = currentDiffX;
+          // Efeito de resistência após 100px
+          let renderX = diffX;
+          if (renderX > 100) renderX = 100 + (renderX - 100) * 0.25;
+          if (renderX < -100) renderX = -100 + (renderX + 100) * 0.25;
+
+          item.style.transform = `translateX(${renderX}px)`;
+
+          if (diffX > 0) {
+            bgRight.style.opacity = Math.min(1, diffX / 60);
+            bgLeft.style.opacity = 0;
+          } else {
+            bgLeft.style.opacity = Math.min(1, Math.abs(diffX) / 60);
+            bgRight.style.opacity = 0;
+          }
+        }
+      }, { passive: true });
+
+      item.addEventListener('touchend', (e) => {
+        item.classList.remove('swiping');
+
+        if (isSwiping && diffX > 75) {
+          // SWIPE RIGHT: CONCLUIR TAREFA
+          triggerHaptic(25);
+          item.style.transform = 'translateX(100%)';
+          item.style.opacity = '0';
+          setTimeout(() => {
+            quickToggleTaskComplete(task.id);
+            triggerConfetti();
+            showToast('🎉 Tarefa concluída via gesto rápido!');
+          }, 180);
+        } else if (isSwiping && diffX < -75) {
+          // SWIPE LEFT: ADIAR EM 1 DIA
+          triggerHaptic(20);
+          item.style.transform = 'translateX(-100%)';
+          item.style.opacity = '0';
+          setTimeout(() => {
+            postponeTaskOneDay(task.id);
+          }, 180);
+        } else {
+          // SNAP BACK
+          item.style.transform = 'translateX(0)';
+          bgRight.style.opacity = 0;
+          bgLeft.style.opacity = 0;
+        }
+        isSwiping = false;
+        diffX = 0;
+      });
+
+      return { container, item };
+    }
+
+    // Adiar Prazo da Tarefa em 1 Dia
+    function postponeTaskOneDay(taskId) {
+      const db = getDB();
+      const task = (db.tasks || []).find(t => String(t.id) === String(taskId));
+      if (!task) return;
+
+      const currentDue = parseLocalIsoDate(task.dueDateIso || task.dueDate) || new Date();
+      currentDue.setDate(currentDue.getDate() + 1);
+
+      task.dueDateIso = currentDue.toISOString();
+      task.dueDate = formatDueDateDisplay(getLocalDateString(currentDue));
+      task._status = 'updated';
+      saveDB(db, false);
+
+      showToast('⏰ Prazo adiado em +1 dia com sucesso!');
+      if (typeof renderDashboard === 'function') renderDashboard();
+    }
+
+    // Inicialização ao carregar
+    window.addEventListener('DOMContentLoaded', () => {
+      initThemeMode();
+    });
+    // Se já carregou
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      initThemeMode();
+    }
+
+</script>
 </body>
 </html>
