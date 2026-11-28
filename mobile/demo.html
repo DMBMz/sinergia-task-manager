@@ -303,52 +303,6 @@
       to { transform: translateY(0); }
     }
 
-    /* Swipe-to-Action nos Cards */
-    .swipe-container {
-      position: relative;
-      overflow: hidden;
-      border-radius: 14px;
-      margin-bottom: 8px;
-      touch-action: pan-y;
-    }
-
-    .swipe-action-bg {
-      position: absolute;
-      top: 0; bottom: 0; left: 0; right: 0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 20px;
-      font-weight: 800;
-      font-size: 12px;
-      color: #FFFFFF;
-      border-radius: 14px;
-      pointer-events: none;
-    }
-
-    .swipe-action-left {
-      background: #10B981;
-      justify-content: flex-start;
-      gap: 6px;
-    }
-
-    .swipe-action-right {
-      background: #F59E0B;
-      justify-content: flex-end;
-      gap: 6px;
-    }
-
-    .dash-task-item {
-      position: relative;
-      z-index: 2;
-      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s;
-      user-select: none;
-    }
-
-    .dash-task-item.swiping {
-      transition: none !important;
-    }
-
     /* Confetti Canvas */
     #confettiCanvas {
       position: fixed;
@@ -5917,13 +5871,6 @@
         </div>
         ${inlineSubtasksHtml}
       `;
-      if (typeof attachSwipeGestureToCard === 'function') {
-        const res = attachSwipeGestureToCard(item, task);
-        if (res && res.container) {
-          res.container.appendChild(item);
-          return res.container;
-        }
-      }
       return item;
     }
 
@@ -15249,129 +15196,6 @@
         }
       }
       animate();
-    }
-
-    // 4. Anexar Gestos de Swipe no Card de Tarefas (Swipe Right = Concluir / Swipe Left = +1 Dia)
-    function attachSwipeGestureToCard(item, task) {
-      if (!item || !task) return;
-
-      let startX = 0;
-      let startY = 0;
-      let diffX = 0;
-      let isSwiping = false;
-      let isVerticalScroll = false;
-
-      // Wrapper com fundos de ação
-      const container = document.createElement('div');
-      container.className = 'swipe-container';
-
-      const bgRight = document.createElement('div');
-      bgRight.className = 'swipe-action-bg swipe-action-left';
-      bgRight.innerHTML = '<span>✅ Concluir Tarefa</span>';
-
-      const bgLeft = document.createElement('div');
-      bgLeft.className = 'swipe-action-bg swipe-action-right';
-      bgLeft.innerHTML = '<span>⏰ +1 Dia</span>';
-
-      container.appendChild(bgRight);
-      container.appendChild(bgLeft);
-
-      item.addEventListener('touchstart', (e) => {
-        if (e.touches.length !== 1) return;
-        startX = e.touches[0].clientX;
-        startY = e.touches[0].clientY;
-        diffX = 0;
-        isSwiping = false;
-        isVerticalScroll = false;
-        item.classList.add('swiping');
-      }, { passive: true });
-
-      item.addEventListener('touchmove', (e) => {
-        if (isVerticalScroll || e.touches.length !== 1) return;
-
-        const currentX = e.touches[0].clientX;
-        const currentY = e.touches[0].clientY;
-        const currentDiffX = currentX - startX;
-        const currentDiffY = currentY - startY;
-
-        // Se o movimento vertical for maior, permite o scroll natural da lista
-        if (!isSwiping && Math.abs(currentDiffY) > Math.abs(currentDiffX) && Math.abs(currentDiffY) > 8) {
-          isVerticalScroll = true;
-          item.classList.remove('swiping');
-          item.style.transform = '';
-          return;
-        }
-
-        if (Math.abs(currentDiffX) > 10) {
-          isSwiping = true;
-          diffX = currentDiffX;
-          // Efeito de resistência após 100px
-          let renderX = diffX;
-          if (renderX > 100) renderX = 100 + (renderX - 100) * 0.25;
-          if (renderX < -100) renderX = -100 + (renderX + 100) * 0.25;
-
-          item.style.transform = `translateX(${renderX}px)`;
-
-          if (diffX > 0) {
-            bgRight.style.opacity = Math.min(1, diffX / 60);
-            bgLeft.style.opacity = 0;
-          } else {
-            bgLeft.style.opacity = Math.min(1, Math.abs(diffX) / 60);
-            bgRight.style.opacity = 0;
-          }
-        }
-      }, { passive: true });
-
-      item.addEventListener('touchend', (e) => {
-        item.classList.remove('swiping');
-
-        if (isSwiping && diffX > 75) {
-          // SWIPE RIGHT: CONCLUIR TAREFA
-          triggerHaptic(25);
-          item.style.transform = 'translateX(100%)';
-          item.style.opacity = '0';
-          setTimeout(() => {
-            quickToggleTaskComplete(task.id);
-            triggerConfetti();
-            showToast('🎉 Tarefa concluída via gesto rápido!');
-          }, 180);
-        } else if (isSwiping && diffX < -75) {
-          // SWIPE LEFT: ADIAR EM 1 DIA
-          triggerHaptic(20);
-          item.style.transform = 'translateX(-100%)';
-          item.style.opacity = '0';
-          setTimeout(() => {
-            postponeTaskOneDay(task.id);
-          }, 180);
-        } else {
-          // SNAP BACK
-          item.style.transform = 'translateX(0)';
-          bgRight.style.opacity = 0;
-          bgLeft.style.opacity = 0;
-        }
-        isSwiping = false;
-        diffX = 0;
-      });
-
-      return { container, item };
-    }
-
-    // Adiar Prazo da Tarefa em 1 Dia
-    function postponeTaskOneDay(taskId) {
-      const db = getDB();
-      const task = (db.tasks || []).find(t => String(t.id) === String(taskId));
-      if (!task) return;
-
-      const currentDue = parseLocalIsoDate(task.dueDateIso || task.dueDate) || new Date();
-      currentDue.setDate(currentDue.getDate() + 1);
-
-      task.dueDateIso = currentDue.toISOString();
-      task.dueDate = formatDueDateDisplay(getLocalDateString(currentDue));
-      task._status = 'updated';
-      saveDB(db, false);
-
-      showToast('⏰ Prazo adiado em +1 dia com sucesso!');
-      if (typeof renderDashboard === 'function') renderDashboard();
     }
 
     // Inicialização ao carregar
