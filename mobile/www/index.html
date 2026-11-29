@@ -3867,18 +3867,21 @@
       </div>
 
       <!-- MODAL WEBRTC CALL (US18 / Tela de Chamada Ao Vivo Estilo App de Conferência) -->
+      <!-- MODAL CHAMADA DE EQUIPE AO VIVO WEBRTC (US18 / Sprint 3) -->
       <div id="modalWebRtcCall" class="modal-overlay" style="display: none;">
-        <div class="modal-card" style="max-width: 500px; text-align: center; background: #0B0F19; color: #F8FAFC; border: 1px solid #1E293B;">
+        <div class="modal-card" style="max-width: 520px; text-align: center; background: #0B0F19; color: #F8FAFC; border: 1px solid #1E293B;">
           <!-- Barra Superior da Chamada -->
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
             <div style="display: flex; align-items: center; gap: 8px; text-align: left;">
               <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #10B981; box-shadow: 0 0 8px #10B981;"></span>
               <div>
                 <strong style="font-size: 13px; color: #F8FAFC; display: block;" id="webrtcCallHeading">Reunião da Equipe</strong>
-                <span style="font-size: 9.5px; color: #38BDF8;">P2P Conectado • Criptografia de Ponta a Ponta</span>
+                <span style="font-size: 9.5px; color: #38BDF8;">P2P Conectado • Áudio & Vídeo em Tempo Real</span>
               </div>
             </div>
-            <span id="webrtcCallDuration" style="font-size: 12px; font-weight: 800; color: #10B981; background: #064E3B; border: 1px solid #059669; padding: 2px 10px; border-radius: 9999px;">00:00</span>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span id="webrtcCallDuration" style="font-size: 12px; font-weight: 800; color: #10B981; background: #064E3B; border: 1px solid #059669; padding: 2px 10px; border-radius: 9999px;">00:00</span>
+            </div>
           </div>
 
           <!-- Aviso de Chamando Equipe / Participantes Notificados -->
@@ -3888,39 +3891,52 @@
           </div>
 
           <!-- Grade de Vídeo / Participantes Conectados -->
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; min-height: 200px;">
+          <div id="webrtcParticipantsGrid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; min-height: 180px;">
             <!-- Janela do Próprio Usuário -->
-            <div style="position: relative; height: 150px; background: #131B2E; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1.5px solid #2563EB;">
+            <div id="webrtcSelfCard" style="position: relative; height: 160px; background: #131B2E; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 2px solid #2563EB; transition: border-color 0.2s ease, box-shadow 0.2s ease;">
               <video id="webrtcSelfVideo" autoplay playsinline muted style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 5; transform: scaleX(-1); border-radius: 12px;"></video>
               <div id="webrtcSelfPlaceholder" style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
                 <img id="webrtcSelfAvatar" src="" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid #2563EB;">
                 <span id="webrtcSelfName" style="font-size: 11px; font-weight: 700; color: #F8FAFC;">Você</span>
               </div>
-              <div style="position: absolute; bottom: 6px; left: 6px; background: rgba(0,0,0,0.65); padding: 2px 6px; border-radius: 6px; font-size: 9px; color: #FFF; display: flex; align-items: center; gap: 4px;">
+              <div style="position: absolute; bottom: 6px; left: 6px; background: rgba(0,0,0,0.7); padding: 2px 6px; border-radius: 6px; font-size: 9px; color: #FFF; display: flex; align-items: center; gap: 4px; z-index: 10;">
                 <span id="webrtcSelfMicStatus">🎤</span>
                 <span>Você</span>
+                <span id="webrtcSelfSpeakingPill" style="display: none; color: #10B981; font-weight: bold; margin-left: 2px;">🟢 Falando</span>
               </div>
             </div>
 
-            <!-- Janela do Participante da Equipe (Ex: Colega conectado) -->
-            <div style="position: relative; height: 150px; background: #131B2E; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1.5px solid #1E293B;">
+            <!-- Janela do Participante da Equipe (Peer) -->
+            <div id="webrtcPeerCard" style="position: relative; height: 160px; background: #131B2E; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 2px solid #1E293B; transition: border-color 0.2s ease, box-shadow 0.2s ease;">
+              <!-- Vídeo e Áudio Remoto Real -->
+              <video id="webrtcPeerVideo" autoplay playsinline style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 5; border-radius: 12px;"></video>
+              <audio id="webrtcPeerAudio" autoplay playsinline></audio>
+
+              <!-- Controles de Administrador Sobre o Peer (Mute / Kick) -->
+              <div id="webrtcPeerAdminControls" style="display: none; position: absolute; top: 6px; right: 6px; z-index: 20; gap: 4px;">
+                <button type="button" onclick="adminTogglePeerMute()" id="btnAdminMutePeer" title="Mutar participante" style="background: rgba(15,23,42,0.85); border: 1px solid #475569; color: #EF4444; border-radius: 6px; padding: 3px 6px; font-size: 11px; cursor: pointer;">🔇 Mutar</button>
+                <button type="button" onclick="adminKickPeer()" id="btnAdminKickPeer" title="Expulsar participante" style="background: rgba(220,38,38,0.9); border: none; color: #FFF; border-radius: 6px; padding: 3px 6px; font-size: 11px; cursor: pointer;">🚷 Expulsar</button>
+              </div>
+
+              <!-- Placeholder Avatar do Peer -->
               <div id="webrtcPeerPlaceholder" style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
                 <div style="position: relative;">
                   <img id="webrtcPeerAvatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='64' fill='%232563EB'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='56' fill='%23FFFFFF'%3E👥%3C/text%3E%3C/svg%3E" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid #10B981;">
-                  <span style="position: absolute; bottom: 0; right: 0; width: 12px; height: 12px; border-radius: 50%; background: #10B981; border: 2px solid #131B2E;"></span>
+                  <span id="webrtcPeerStatusDot" style="position: absolute; bottom: 0; right: 0; width: 12px; height: 12px; border-radius: 50%; background: #10B981; border: 2px solid #131B2E;"></span>
                 </div>
                 <strong id="webrtcPeerName" style="font-size: 11px; color: #F8FAFC;">Equipe Ativa</strong>
-                <span style="font-size: 9px; color: #10B981;">Conectado</span>
+                <span id="webrtcPeerStatusLabel" style="font-size: 9px; color: #10B981;">Aguardando conexão...</span>
               </div>
-              <div style="position: absolute; bottom: 6px; left: 6px; background: rgba(0,0,0,0.65); padding: 2px 6px; border-radius: 6px; font-size: 9px; color: #FFF; display: flex; align-items: center; gap: 4px;">
-                <span>🎤</span>
-                <span>Equipe</span>
+              <div style="position: absolute; bottom: 6px; left: 6px; background: rgba(0,0,0,0.7); padding: 2px 6px; border-radius: 6px; font-size: 9px; color: #FFF; display: flex; align-items: center; gap: 4px; z-index: 10;">
+                <span id="webrtcPeerMicStatus">🎤</span>
+                <span id="webrtcPeerBadgeName">Equipe</span>
+                <span id="webrtcPeerSpeakingPill" style="display: none; color: #10B981; font-weight: bold; margin-left: 2px;">🟢 Falando</span>
               </div>
             </div>
           </div>
 
           <!-- Barra de Controles da Chamada Flutuante -->
-          <div style="display: flex; justify-content: center; align-items: center; gap: 14px; padding-top: 6px;">
+          <div style="display: flex; justify-content: center; align-items: center; gap: 10px; padding-top: 6px; flex-wrap: wrap;">
             <!-- Mute/Unmute Mic -->
             <button type="button" id="btnActiveCallMic" onclick="toggleActiveCallMic()" style="width: 44px; height: 44px; border-radius: 50%; border: none; background: #1E293B; color: #F8FAFC; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s;" title="Microfone">
               🎤
@@ -3936,9 +3952,14 @@
               🔔
             </button>
 
-            <!-- Botão Vermelho Desligar Chamada -->
-            <button type="button" onclick="endWebRtcCall()" style="width: 50px; height: 50px; border-radius: 50%; border: none; background: #EF4444; color: #FFFFFF; font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.45); transition: transform 0.15s;" title="Desligar Chamada">
-              📞
+            <!-- Botão Sair da Chamada (Apenas para este usuário, não encerra para a equipe) -->
+            <button type="button" onclick="leaveActiveCall()" style="height: 44px; padding: 0 16px; border-radius: 22px; border: none; background: #EF4444; color: #FFFFFF; font-size: 12px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.45); transition: transform 0.15s;" title="Sair da Chamada">
+              <span>📞 Sair</span>
+            </button>
+
+            <!-- Botão Admin Encerrar Chamada para Todos -->
+            <button type="button" id="btnAdminEndCallForAll" onclick="endCallForEveryone()" style="display: none; height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid #7F1D1D; background: #450A0A; color: #FCA5A5; font-size: 11px; font-weight: 700; cursor: pointer; align-items: center; justify-content: center; gap: 4px;" title="Encerrar para Todos (Admin)">
+              <span>🛑 Encerrar p/ Todos</span>
             </button>
           </div>
         </div>
@@ -15445,9 +15466,247 @@
       if (camStatusText) camStatusText.innerText = lobbyCamActive ? 'Câmera Ativada' : 'Câmera Desligada';
     }
 
+    // WebRTC & Signalling state
+    let peerConnection = null;
+    let callSignalInterval = null;
+    let currentPeerParticipant = null;
+    let currentCallData = null;
+
+    // Voice Activity Detection (VAD) state
+    let vadAudioCtx = null;
+    let vadAnalyser = null;
+    let vadSource = null;
+    let vadTimer = null;
+    let isSelfSpeaking = false;
+    let isPeerSpeaking = false;
+
+    const rtcIceConfig = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' }
+      ]
+    };
+
+    // Detecção de Voz (VAD) - Captura o microfone e altera a moldura
+    function startVoiceActivityDetection(stream) {
+      stopVoiceActivityDetection();
+      try {
+        if (!stream) return;
+        const audioTracks = stream.getAudioTracks();
+        if (audioTracks.length === 0) return;
+
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+
+        vadAudioCtx = new AudioContextClass();
+        vadAnalyser = vadAudioCtx.createAnalyser();
+        vadAnalyser.fftSize = 256;
+        vadAnalyser.smoothingTimeConstant = 0.35;
+
+        vadSource = vadAudioCtx.createMediaStreamSource(stream);
+        vadSource.connect(vadAnalyser);
+
+        const dataArray = new Uint8Array(vadAnalyser.frequencyBinCount);
+
+        vadTimer = setInterval(() => {
+          if (!isCurrentlyInCall || !lobbyMicActive) {
+            if (isSelfSpeaking) setSelfSpeakingUI(false);
+            return;
+          }
+          vadAnalyser.getByteFrequencyData(dataArray);
+          let sum = 0;
+          for (let i = 0; i < dataArray.length; i++) {
+            sum += dataArray[i];
+          }
+          const avg = sum / dataArray.length;
+          const speaking = avg > 14;
+          if (speaking !== isSelfSpeaking) {
+            setSelfSpeakingUI(speaking);
+          }
+        }, 180);
+      } catch (err) {
+        console.warn('[VAD Detection Init Error]', err);
+      }
+    }
+
+    function stopVoiceActivityDetection() {
+      if (vadTimer) { clearInterval(vadTimer); vadTimer = null; }
+      if (vadSource) { try { vadSource.disconnect(); } catch(e){} vadSource = null; }
+      if (vadAnalyser) { try { vadAnalyser.disconnect(); } catch(e){} vadAnalyser = null; }
+      if (vadAudioCtx && vadAudioCtx.state !== 'closed') { try { vadAudioCtx.close(); } catch(e){} vadAudioCtx = null; }
+      setSelfSpeakingUI(false);
+    }
+
+    function setSelfSpeakingUI(speaking) {
+      isSelfSpeaking = speaking;
+      const selfCard = document.getElementById('webrtcSelfCard');
+      const selfPill = document.getElementById('webrtcSelfSpeakingPill');
+      if (selfCard) {
+        if (speaking) {
+          selfCard.style.borderColor = '#10B981';
+          selfCard.style.boxShadow = '0 0 16px rgba(16, 185, 129, 0.85)';
+        } else {
+          selfCard.style.borderColor = '#2563EB';
+          selfCard.style.boxShadow = 'none';
+        }
+      }
+      if (selfPill) selfPill.style.display = speaking ? 'inline-block' : 'none';
+
+      if (isCurrentlyInCall) {
+        const db = getDB();
+        const teamName = db.currentTeam || 'Professores';
+        const curUserName = (db.currentUser && db.currentUser.name) || 'Você';
+        apiFetch('/team/call/speaking', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ team: teamName, userName: curUserName, isSpeaking: speaking })
+        }).catch(() => {});
+      }
+    }
+
+    function setPeerSpeakingUI(speaking) {
+      isPeerSpeaking = speaking;
+      const peerCard = document.getElementById('webrtcPeerCard');
+      const peerPill = document.getElementById('webrtcPeerSpeakingPill');
+      if (peerCard) {
+        if (speaking) {
+          peerCard.style.borderColor = '#10B981';
+          peerCard.style.boxShadow = '0 0 16px rgba(16, 185, 129, 0.85)';
+        } else {
+          peerCard.style.borderColor = '#1E293B';
+          peerCard.style.boxShadow = 'none';
+        }
+      }
+      if (peerPill) peerPill.style.display = speaking ? 'inline-block' : 'none';
+    }
+
+    // Inicialização da Conexão WebRTC P2P
+    function initWebRtcPeerConnection() {
+      if (peerConnection) {
+        try { peerConnection.close(); } catch (e) {}
+        peerConnection = null;
+      }
+
+      try {
+        peerConnection = new RTCPeerConnection(rtcIceConfig);
+
+        peerConnection.onicecandidate = (event) => {
+          if (event.candidate && isCurrentlyInCall) {
+            sendCallSignal('ice-candidate', event.candidate);
+          }
+        };
+
+        peerConnection.ontrack = (event) => {
+          console.log('[WebRTC Remote Track Received]', event.track.kind);
+          const remoteStream = event.streams[0] || new MediaStream([event.track]);
+
+          const peerVideo = document.getElementById('webrtcPeerVideo');
+          const peerAudio = document.getElementById('webrtcPeerAudio');
+          const peerPlaceholder = document.getElementById('webrtcPeerPlaceholder');
+
+          if (peerAudio) {
+            peerAudio.srcObject = remoteStream;
+            peerAudio.play().catch(e => console.warn('[Audio Play Error]', e));
+          }
+
+          if (event.track.kind === 'video' && peerVideo) {
+            peerVideo.srcObject = remoteStream;
+            peerVideo.style.display = 'block';
+            if (peerPlaceholder) peerPlaceholder.style.display = 'none';
+            peerVideo.play().catch(e => console.warn('[Video Play Error]', e));
+          }
+        };
+
+        if (currentCallStream) {
+          currentCallStream.getTracks().forEach(track => {
+            peerConnection.addTrack(track, currentCallStream);
+          });
+        }
+      } catch (err) {
+        console.warn('[WebRTC PeerConnection Init Error]', err);
+      }
+    }
+
+    async function sendCallSignal(type, payload, targetUser = null) {
+      if (!isCurrentlyInCall) return;
+      const db = getDB();
+      const teamName = db.currentTeam || 'Professores';
+      const curUserName = (db.currentUser && db.currentUser.name) || 'Você';
+
+      try {
+        await apiFetch('/team/call/signal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            team: teamName,
+            signal: {
+              from: curUserName,
+              to: targetUser,
+              type,
+              payload
+            }
+          })
+        });
+      } catch (e) {}
+    }
+
+    async function createAndSendOffer(targetUser = null) {
+      if (!peerConnection) return;
+      try {
+        const offer = await peerConnection.createOffer({
+          offerToReceiveAudio: true,
+          offerToReceiveVideo: true
+        });
+        await peerConnection.setLocalDescription(offer);
+        await sendCallSignal('offer', offer, targetUser);
+      } catch (err) {
+        console.warn('[WebRTC Create Offer Error]', err);
+      }
+    }
+
+    async function handleIncomingCallSignal(sig) {
+      if (!peerConnection || !sig) return;
+
+      try {
+        if (sig.type === 'offer') {
+          console.log('[WebRTC Handling Offer from]', sig.from);
+          await peerConnection.setRemoteDescription(new RTCSessionDescription(sig.payload));
+          const answer = await peerConnection.createAnswer();
+          await peerConnection.setLocalDescription(answer);
+          await sendCallSignal('answer', answer, sig.from);
+        } else if (sig.type === 'answer') {
+          console.log('[WebRTC Handling Answer from]', sig.from);
+          await peerConnection.setRemoteDescription(new RTCSessionDescription(sig.payload));
+        } else if (sig.type === 'ice-candidate') {
+          await peerConnection.addIceCandidate(new RTCIceCandidate(sig.payload));
+        }
+      } catch (err) {
+        console.warn('[WebRTC Handle Signal Error]', err);
+      }
+    }
+
+    async function pollCallSignalling() {
+      if (!isCurrentlyInCall) return;
+      const db = getDB();
+      const teamName = db.currentTeam || 'Professores';
+      const curUserName = (db.currentUser && db.currentUser.name) || 'Você';
+
+      try {
+        const res = await apiFetch(`/team/call/signals?team=${encodeURIComponent(teamName)}&forUser=${encodeURIComponent(curUserName)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.signals)) {
+            for (const sig of data.signals) {
+              await handleIncomingCallSignal(sig);
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
     // B. Confirmar e Entrar na Chamada Ao Vivo
     async function confirmAndJoinCall() {
-      // Fecha o lobby preservando o stream ativo da câmera
       closeCallLobby(true);
       triggerHaptic(30);
       isCurrentlyInCall = true;
@@ -15468,60 +15727,108 @@
       const selfName = document.getElementById('webrtcSelfName');
       if (selfName) selfName.innerText = curUser.name || 'Você';
 
-      updateActiveCallMicUI();
-      updateActiveCallCamUI();
-
       modal.style.display = 'flex';
 
-      // Renderizar o vídeo próprio da câmera se ativada
+      // 1. Obter áudio do microfone para a chamada
+      let audioStream = null;
+      try {
+        audioStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      } catch (eAudio) {
+        console.warn('[Call Audio Permission]', eAudio);
+      }
+
+      // 2. Combinar faixas de vídeo e áudio em currentCallStream
+      if (!currentCallStream) {
+        currentCallStream = new MediaStream();
+      }
+      if (audioStream) {
+        audioStream.getAudioTracks().forEach(track => {
+          track.enabled = lobbyMicActive;
+          currentCallStream.addTrack(track);
+        });
+      }
+
+      // 3. Renderizar vídeo próprio se câmera ativa
       const selfVideo = document.getElementById('webrtcSelfVideo');
       const selfPlaceholder = document.getElementById('webrtcSelfPlaceholder');
 
       if (lobbyCamActive) {
         try {
-          let stream = currentCallStream;
-          if (!stream || stream.getVideoTracks().length === 0 || stream.getVideoTracks()[0].readyState === 'ended') {
+          if (currentCallStream.getVideoTracks().length === 0 || currentCallStream.getVideoTracks()[0].readyState === 'ended') {
+            let vidStream = null;
             try {
-              stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+              vidStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
             } catch (e1) {
-              stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+              vidStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
             }
-            currentCallStream = stream;
+            if (vidStream) {
+              vidStream.getVideoTracks().forEach(vt => currentCallStream.addTrack(vt));
+            }
           }
-
-          if (selfVideo && stream) {
-            selfVideo.srcObject = stream;
+          if (selfVideo && currentCallStream.getVideoTracks().length > 0) {
+            selfVideo.srcObject = currentCallStream;
             selfVideo.muted = true;
             selfVideo.style.display = 'block';
             if (selfPlaceholder) selfPlaceholder.style.display = 'none';
             try { await selfVideo.play(); } catch(e) {}
           }
         } catch (e) {
-          console.warn('[Call Video Activation Error]', e);
+          console.warn('[Call Video Error]', e);
         }
       } else {
         if (selfVideo) selfVideo.style.display = 'none';
         if (selfPlaceholder) selfPlaceholder.style.display = 'flex';
       }
 
-      // Efeito sonoro/vibração de conexão
-      if (navigator.vibrate) {
-        navigator.vibrate([200, 150, 200, 400]);
+      updateActiveCallMicUI();
+      updateActiveCallCamUI();
+
+      // 4. Iniciar Detecção de Fala (VAD)
+      startVoiceActivityDetection(currentCallStream);
+
+      // 5. Inicializar WebRTC PeerConnection
+      initWebRtcPeerConnection();
+
+      // 6. Iniciar polling de sinalização WebRTC (offers/answers/ice)
+      if (callSignalInterval) clearInterval(callSignalInterval);
+      callSignalInterval = setInterval(pollCallSignalling, 1200);
+
+      // 7. Registrar entrada na chamada no backend
+      try {
+        const joinRes = await apiFetch('/team/call/join', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            team: teamName,
+            userName: curUser.name,
+            userAvatar: curUser.avatar || curUser.avatarUrl
+          })
+        });
+        const joinData = await joinRes.json();
+        if (joinData && joinData.call) {
+          currentCallData = joinData.call;
+          if (joinData.call.participants && joinData.call.participants.length > 1) {
+            setTimeout(() => { createAndSendOffer(); }, 600);
+          }
+        } else {
+          const startRes = await apiFetch('/team/call/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              team: teamName,
+              callerName: curUser.name,
+              callerAvatar: curUser.avatar || curUser.avatarUrl,
+              meetingTitle: activeCallTitle
+            })
+          });
+          const startData = await startRes.json();
+          if (startData && startData.call) currentCallData = startData.call;
+        }
+      } catch (err) {
+        console.warn('[Call Join/Start Error]', err);
       }
 
-      // Disparar início da chamada para o Backend (Cloud / Servidor)
-      apiFetch('/team/call/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          team: teamName,
-          callerName: curUser.name,
-          callerAvatar: curUser.avatar || curUser.avatarUrl,
-          meetingTitle: activeCallTitle
-        })
-      }).catch(err => console.warn('[Call Start Sync Error]', err));
-
-      // Iniciar cronômetro da chamada
+      // 8. Cronômetro da chamada
       webRtcCallSeconds = 0;
       if (currentWebRtcCallInterval) clearInterval(currentWebRtcCallInterval);
       currentWebRtcCallInterval = setInterval(() => {
@@ -15534,12 +15841,23 @@
 
       const livePill = document.getElementById('teamCallLivePill');
       if (livePill) livePill.style.display = 'inline-block';
+
+      // 9. Atualizar visibilidade dos controles de Administrador
+      updateAdminControlsUI();
     }
 
-    // Encerrar Chamada
-    function endWebRtcCall() {
+    // C. Sair da Chamada (Apenas para este usuário, não encerra para a equipe)
+    async function leaveActiveCall(wasKicked = false) {
       isCurrentlyInCall = false;
       if (currentWebRtcCallInterval) clearInterval(currentWebRtcCallInterval);
+      if (callSignalInterval) clearInterval(callSignalInterval);
+      stopVoiceActivityDetection();
+
+      if (peerConnection) {
+        try { peerConnection.close(); } catch(e){}
+        peerConnection = null;
+      }
+
       stopLobbyPreviewStream();
 
       const selfVideo = document.getElementById('webrtcSelfVideo');
@@ -15550,6 +15868,18 @@
       const selfPlaceholder = document.getElementById('webrtcSelfPlaceholder');
       if (selfPlaceholder) selfPlaceholder.style.display = 'flex';
 
+      const peerVideo = document.getElementById('webrtcPeerVideo');
+      if (peerVideo) {
+        peerVideo.srcObject = null;
+        peerVideo.style.display = 'none';
+      }
+      const peerAudio = document.getElementById('webrtcPeerAudio');
+      if (peerAudio) {
+        peerAudio.srcObject = null;
+      }
+      const peerPlaceholder = document.getElementById('webrtcPeerPlaceholder');
+      if (peerPlaceholder) peerPlaceholder.style.display = 'flex';
+
       const modal = document.getElementById('modalWebRtcCall');
       if (modal) modal.style.display = 'none';
 
@@ -15558,16 +15888,39 @@
 
       const db = getDB();
       const teamName = db.currentTeam || 'Professores';
+      const curUserName = (db.currentUser && db.currentUser.name) || 'Você';
 
-      // Notificar backend que a chamada encerrou
-      apiFetch('/team/call/end', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ team: teamName })
-      }).catch(() => {});
+      if (!wasKicked) {
+        try {
+          await apiFetch('/team/call/leave', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ team: teamName, userName: curUserName })
+          });
+        } catch (e) {}
+        showToast('🚪 Você saiu da chamada.');
+      }
 
-      triggerHaptic(25);
-      showToast('📞 Chamada de equipe encerrada.');
+      triggerHaptic(20);
+    }
+
+    // D. Encerrar Chamada para Toda a Equipe (Admin / Criador)
+    async function endCallForEveryone() {
+      if (!confirm('Deseja realmente encerrar a chamada para toda a equipe?')) return;
+
+      const db = getDB();
+      const teamName = db.currentTeam || 'Professores';
+
+      try {
+        await apiFetch('/team/call/end', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ team: teamName })
+        });
+      } catch (e) {}
+
+      leaveActiveCall(false);
+      showToast('🛑 Chamada encerrada para todos pelo administrador.');
     }
 
     // Toggle Mic Durante a Chamada
@@ -15604,9 +15957,11 @@
         try {
           if (!currentCallStream || currentCallStream.getVideoTracks().length === 0 || currentCallStream.getVideoTracks()[0].readyState === 'ended') {
             try {
-              currentCallStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+              const vidStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+              vidStream.getVideoTracks().forEach(vt => currentCallStream.addTrack(vt));
             } catch (e1) {
-              currentCallStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+              const vidStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+              vidStream.getVideoTracks().forEach(vt => currentCallStream.addTrack(vt));
             }
           }
           if (currentCallStream && currentCallStream.getVideoTracks().length > 0) {
@@ -15619,6 +15974,18 @@
             try { await selfVideo.play(); } catch(e) {}
           }
           if (selfPlaceholder) selfPlaceholder.style.display = 'none';
+
+          if (peerConnection && currentCallStream) {
+            const videoTrack = currentCallStream.getVideoTracks()[0];
+            const sender = peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+            if (sender) {
+              sender.replaceTrack(videoTrack);
+            } else {
+              peerConnection.addTrack(videoTrack, currentCallStream);
+            }
+            createAndSendOffer();
+          }
+
           showToast('📹 Câmera ativada');
         } catch (e) {
           showToast('Não foi possível ativar a câmera.');
@@ -15642,6 +16009,70 @@
         btn.style.background = lobbyCamActive ? '#1E293B' : '#7F1D1D';
         btn.style.color = lobbyCamActive ? '#F8FAFC' : '#FECACA';
       }
+    }
+
+    // Controles de Administrador da Chamada (Mutar e Expulsar)
+    function isCurrentUserAdminOrCaller() {
+      const db = getDB();
+      const curUser = db.currentUser || {};
+      const curRole = (curUser.role || '').toUpperCase();
+      const isCaller = currentCallData && (currentCallData.callerName === curUser.name);
+      return curRole === 'ADMIN' || curRole === 'GESTOR' || isCaller;
+    }
+
+    function updateAdminControlsUI() {
+      const isAdmin = isCurrentUserAdminOrCaller();
+      const btnEndAll = document.getElementById('btnAdminEndCallForAll');
+      if (btnEndAll) btnEndAll.style.display = isAdmin ? 'inline-flex' : 'none';
+
+      const adminControls = document.getElementById('webrtcPeerAdminControls');
+      if (adminControls) {
+        adminControls.style.display = (isAdmin && currentPeerParticipant) ? 'flex' : 'none';
+      }
+    }
+
+    async function adminTogglePeerMute() {
+      if (!currentPeerParticipant) return;
+      const db = getDB();
+      const teamName = db.currentTeam || 'Professores';
+      const curUserName = (db.currentUser && db.currentUser.name) || 'Administrador';
+      const newMuteState = !currentPeerParticipant.isMuted;
+
+      try {
+        await apiFetch('/team/call/mute', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            team: teamName,
+            targetName: currentPeerParticipant.name,
+            requestedBy: curUserName,
+            isMuted: newMuteState
+          })
+        });
+        showToast(newMuteState ? `🔇 ${currentPeerParticipant.name} foi mutado.` : `🔊 ${currentPeerParticipant.name} foi desmutado.`);
+      } catch (e) {}
+    }
+
+    async function adminKickPeer() {
+      if (!currentPeerParticipant) return;
+      if (!confirm(`Deseja realmente expulsar "${currentPeerParticipant.name}" da chamada?`)) return;
+
+      const db = getDB();
+      const teamName = db.currentTeam || 'Professores';
+      const curUserName = (db.currentUser && db.currentUser.name) || 'Administrador';
+
+      try {
+        await apiFetch('/team/call/kick', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            team: teamName,
+            targetName: currentPeerParticipant.name,
+            requestedBy: curUserName
+          })
+        });
+        showToast(`🚷 ${currentPeerParticipant.name} foi removido da chamada.`);
+      } catch (e) {}
     }
 
     function notifyTeamCallInvite() {
@@ -15869,14 +16300,83 @@
             }
 
             // Atualiza participantes na chamada se já estivermos dentro
-            if (isCurrentlyInCall && Array.isArray(call.participants)) {
-              const otherParticipants = call.participants.filter(p => p.name !== curUserName);
-              const peerNameEl = document.getElementById('webrtcPeerName');
-              if (peerNameEl) {
-                peerNameEl.innerText = otherParticipants.length > 0
-                  ? otherParticipants.map(p => p.name).join(', ')
-                  : 'Equipe Conectada';
+            if (isCurrentlyInCall) {
+              currentCallData = call;
+
+              // 1. Verificar se fomos expulsos pelo administrador
+              if (call.kickedParticipants && Array.isArray(call.kickedParticipants) && call.kickedParticipants.includes(curUserName)) {
+                leaveActiveCall(true);
+                showToast('🚫 Você foi removido da chamada pelo administrador.');
+                if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+                return;
               }
+
+              // 2. Verificar se fomos mutados pelo administrador
+              if (Array.isArray(call.participants)) {
+                const selfInCall = call.participants.find(p => p.name === curUserName);
+                if (selfInCall && selfInCall.isMuted && lobbyMicActive) {
+                  lobbyMicActive = false;
+                  if (currentCallStream && currentCallStream.getAudioTracks().length > 0) {
+                    currentCallStream.getAudioTracks()[0].enabled = false;
+                  }
+                  updateActiveCallMicUI();
+                  showToast('🔇 Você foi mutado pelo administrador da chamada.');
+                  triggerHaptic(20);
+                }
+              }
+
+              // 3. Atualizar o peer remoto na tela
+              if (Array.isArray(call.participants)) {
+                const otherParticipants = call.participants.filter(p => p.name !== curUserName);
+                if (otherParticipants.length > 0) {
+                  const newPeer = otherParticipants[0];
+                  const hadNoPeer = !currentPeerParticipant;
+                  currentPeerParticipant = newPeer;
+
+                  const peerNameEl = document.getElementById('webrtcPeerName');
+                  const peerBadgeName = document.getElementById('webrtcPeerBadgeName');
+                  const peerAvatar = document.getElementById('webrtcPeerAvatar');
+                  const peerMicStatus = document.getElementById('webrtcPeerMicStatus');
+                  const peerStatusLabel = document.getElementById('webrtcPeerStatusLabel');
+
+                  if (peerNameEl) peerNameEl.innerText = newPeer.name;
+                  if (peerBadgeName) peerBadgeName.innerText = newPeer.name;
+                  if (peerAvatar && newPeer.avatar) {
+                    peerAvatar.src = resolveUserPhoto(newPeer.name, newPeer.avatar);
+                  }
+                  if (peerMicStatus) {
+                    peerMicStatus.innerText = newPeer.isMuted ? '🔇' : '🎤';
+                  }
+                  if (peerStatusLabel) {
+                    peerStatusLabel.innerText = '🟢 Conectado';
+                  }
+
+                  // Refletir borda colorida se o peer estiver falando
+                  setPeerSpeakingUI(!!newPeer.isSpeaking);
+
+                  // Atualizar botão de mute no admin
+                  const btnMute = document.getElementById('btnAdminMutePeer');
+                  if (btnMute) {
+                    btnMute.innerText = newPeer.isMuted ? '🔊 Desmutar' : '🔇 Mutar';
+                  }
+
+                  // Se acabou de entrar um novo peer e ainda não conectamos, envia oferta WebRTC
+                  if (hadNoPeer && peerConnection) {
+                    setTimeout(() => { createAndSendOffer(); }, 400);
+                  }
+                } else {
+                  currentPeerParticipant = null;
+                  const peerNameEl = document.getElementById('webrtcPeerName');
+                  const peerBadgeName = document.getElementById('webrtcPeerBadgeName');
+                  const peerStatusLabel = document.getElementById('webrtcPeerStatusLabel');
+                  if (peerNameEl) peerNameEl.innerText = 'Equipe Ativa';
+                  if (peerBadgeName) peerBadgeName.innerText = 'Equipe';
+                  if (peerStatusLabel) peerStatusLabel.innerText = 'Aguardando colegas...';
+                  setPeerSpeakingUI(false);
+                }
+              }
+
+              updateAdminControlsUI();
             }
           } else {
             if (livePill) livePill.style.display = 'none';
@@ -15886,8 +16386,8 @@
             }
             if (isCurrentlyInCall && lastKnownCallStartedAt) {
               // Chamada encerrada remotamente
-              endWebRtcCall();
-              showToast('📞 Chamada de equipe encerrada.');
+              leaveActiveCall(false);
+              showToast('📞 A reunião da equipe foi encerrada.');
             }
             lastKnownCallStartedAt = null;
           }
