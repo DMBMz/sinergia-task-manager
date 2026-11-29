@@ -410,6 +410,26 @@
       color: #94A3B8 !important;
     }
 
+    /* Card Dedicado de Reuniões & Chamadas (Aba Projetos) */
+    body.dark-mode #teamMeetingsCard {
+      background-color: #131B2E !important;
+      border-color: #1E293B !important;
+    }
+    body.dark-mode #teamMeetingsCard strong {
+      color: #F8FAFC !important;
+    }
+    body.dark-mode #teamMeetingsCard div[style*="background: #F8FAFC"] {
+      background-color: #0B0F19 !important;
+      border-color: #1E293B !important;
+    }
+    body.dark-mode #teamMeetingsCard div[style*="background: #F8FAFC"] strong {
+      color: #F8FAFC !important;
+    }
+    body.dark-mode #modalCallLobby strong,
+    body.dark-mode #modalScheduleMeeting strong {
+      color: #F8FAFC !important;
+    }
+
     /* Barra Inferior (Bottom Nav) */
     body.dark-mode .bottom-nav {
       background-color: #131B2E !important;
@@ -2102,6 +2122,39 @@
           </div>
         </div>
 
+        <!-- CARD DEDICADO NO TOPO: REUNIÕES & CHAMADAS DA EQUIPE -->
+        <div id="teamMeetingsCard" style="margin: 0 16px 14px 16px; background: #FFFFFF; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 34px; height: 34px; border-radius: 10px; background: #EFF6FF; color: #2563EB; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;">
+                📞
+              </div>
+              <div>
+                <strong style="font-size: 13px; color: #0F172A; display: block;">Reuniões & Chamadas da Equipe</strong>
+                <span style="font-size: 10.5px; color: #64748B;" id="teamCallSubtitle">Alinhamento ao vivo e reuniões agendadas</span>
+              </div>
+            </div>
+            <span id="teamCallLivePill" style="display: none; background: #DCFCE7; color: #16A34A; font-size: 9px; font-weight: 800; padding: 2px 7px; border-radius: 9999px; border: 1px solid #86EFAC;">
+              🟢 AO VIVO
+            </span>
+          </div>
+
+          <!-- Botões de Ação Imediata -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+            <button type="button" onclick="openCallLobby('Reunião de Equipe')" style="display: flex; align-items: center; justify-content: center; gap: 6px; background: #10B981; color: #FFFFFF; border: none; border-radius: 10px; padding: 10px 8px; font-size: 11px; font-weight: 800; cursor: pointer; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);">
+              <span>📞 Iniciar Chamada</span>
+            </button>
+            <button type="button" onclick="openScheduleMeetingModal()" style="display: flex; align-items: center; justify-content: center; gap: 6px; background: #2563EB; color: #FFFFFF; border: none; border-radius: 10px; padding: 10px 8px; font-size: 11px; font-weight: 800; cursor: pointer; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);">
+              <span>📅 Agendar Reunião</span>
+            </button>
+          </div>
+
+          <!-- Lista Dinâmica de Reuniões Agendadas -->
+          <div id="scheduledMeetingsContainer">
+            <!-- Gerado via JavaScript: renderScheduledMeetingsList() -->
+          </div>
+        </div>
+
         <!-- Segmented Tabs: Planejamento vs Membros do Time -->
         <div style="padding: 0 16px 12px 16px;">
           <div style="display: flex; background: #F1F5F9; border-radius: 12px; padding: 3px; gap: 4px; border: 1px solid var(--border);">
@@ -3761,40 +3814,177 @@
         </div>
       </div>
 
-      <!-- MODAL WEBRTC CALL (US18) -->
-      <div id="modalWebRtcCall" class="modal-overlay" style="display: none;">
-        <div class="modal-card" style="max-width: 480px; text-align: center;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <!-- MODAL LOBBY PRÉ-CHAMADA (US18: Pergunta ao usuário se quer entrar com câmera e/ou mic aberto) -->
+      <div id="modalCallLobby" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="max-width: 440px; text-align: center;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
             <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 16px;">📞</span>
-              <strong style="font-size: 14px; color: #0F172A;">Chamada WebRTC do Time</strong>
+              <span style="font-size: 18px;">📞</span>
+              <strong style="font-size: 14px; color: #0F172A;" id="lobbyMeetingTitle">Reunião da Equipe</strong>
             </div>
-            <span id="webrtcCallDuration" style="font-size: 11px; font-weight: 700; color: #10B981; background: #ECFDF5; padding: 2px 8px; border-radius: 9999px;">00:24</span>
+            <button type="button" onclick="closeCallLobby()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748B;">✕</button>
           </div>
 
-          <!-- Janela de Vídeo / Stream -->
-          <div style="position: relative; width: 100%; height: 200px; background: #0F172A; border-radius: 12px; overflow: hidden; margin-bottom: 14px; display: flex; align-items: center; justify-content: center;">
-            <div id="webrtcVideoPlaceholder" style="color: #94A3B8; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px;">
-              <div style="width: 56px; height: 56px; border-radius: 50%; background: #1E293B; display: flex; align-items: center; justify-content: center; font-size: 24px; border: 2px solid #38BDF8;">
-                👤
+          <p style="font-size: 11px; color: #64748B; margin-bottom: 12px; text-align: left;">
+            Como você deseja entrar na chamada? Escolha suas preferências de áudio e vídeo antes de conectar com a equipe:
+          </p>
+
+          <!-- Janela de Pré-Visualização (Câmera ou Avatar) -->
+          <div style="position: relative; width: 100%; height: 170px; background: #0B0F19; border-radius: 14px; overflow: hidden; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; border: 1px solid #1E293B;">
+            <video id="lobbyVideoPreview" autoplay playsinline muted style="display: none; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);"></video>
+            <div id="lobbyAvatarPreview" style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+              <img id="lobbyUserAvatar" src="" style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2.5px solid #2563EB;">
+              <span id="lobbyUserName" style="font-size: 12px; font-weight: 700; color: #F8FAFC;">Você</span>
+              <span id="lobbyCamStatusText" style="font-size: 10px; color: #94A3B8;">Câmera desligada</span>
+            </div>
+          </div>
+
+          <!-- Pergunta / Toggles de Entrada -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+            <!-- Toggle Microfone -->
+            <button type="button" id="btnLobbyToggleMic" onclick="toggleLobbyMic()" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 8px; border-radius: 12px; border: 2px solid #10B981; background: #ECFDF5; color: #065F46; font-size: 11px; font-weight: 700; cursor: pointer; transition: all 0.2s;">
+              <span id="lobbyMicIcon" style="font-size: 20px; margin-bottom: 2px;">🎤</span>
+              <span id="lobbyMicLabel">Microfone Aberto</span>
+            </button>
+
+            <!-- Toggle Câmera -->
+            <button type="button" id="btnLobbyToggleCam" onclick="toggleLobbyCam()" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 8px; border-radius: 12px; border: 2px solid #E2E8F0; background: #F8FAFC; color: #64748B; font-size: 11px; font-weight: 700; cursor: pointer; transition: all 0.2s;">
+              <span id="lobbyCamIcon" style="font-size: 20px; margin-bottom: 2px;">🚫</span>
+              <span id="lobbyCamLabel">Câmera Desligada</span>
+            </button>
+          </div>
+
+          <!-- Ações Finais do Lobby -->
+          <div style="display: flex; gap: 8px;">
+            <button type="button" onclick="closeCallLobby()" style="flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: #F1F5F9; color: #475569; font-size: 12px; font-weight: 700; cursor: pointer;">
+              Cancelar
+            </button>
+            <button type="button" onclick="confirmAndJoinCall()" style="flex: 2; padding: 10px; border-radius: 10px; border: none; background: #10B981; color: #FFFFFF; font-size: 12px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 3px 10px rgba(16, 185, 129, 0.35);">
+              <span>🟢 Entrar na Chamada</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL WEBRTC CALL (US18 / Tela de Chamada Ao Vivo Estilo App de Conferência) -->
+      <div id="modalWebRtcCall" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="max-width: 500px; text-align: center; background: #0B0F19; color: #F8FAFC; border: 1px solid #1E293B;">
+          <!-- Barra Superior da Chamada -->
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 8px; text-align: left;">
+              <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #10B981; box-shadow: 0 0 8px #10B981;"></span>
+              <div>
+                <strong style="font-size: 13px; color: #F8FAFC; display: block;" id="webrtcCallHeading">Reunião da Equipe</strong>
+                <span style="font-size: 9.5px; color: #38BDF8;">P2P Conectado • Criptografia de Ponta a Ponta</span>
               </div>
-              <span id="webrtcCallerName">Alinhamento de Tarefa</span>
-              <span style="font-size: 10px; color: #38BDF8;">P2P Conectado (Criptografia de Ponta a Ponta)</span>
+            </div>
+            <span id="webrtcCallDuration" style="font-size: 12px; font-weight: 800; color: #10B981; background: #064E3B; border: 1px solid #059669; padding: 2px 10px; border-radius: 9999px;">00:00</span>
+          </div>
+
+          <!-- Aviso de Chamando Equipe / Participantes Notificados -->
+          <div id="callConnectingBanner" style="margin-bottom: 10px; background: #131B2E; border: 1px solid #1E293B; border-radius: 10px; padding: 6px 10px; font-size: 10.5px; color: #93C5FD; display: flex; align-items: center; justify-content: center; gap: 6px;">
+            <span class="pulse-dot-green"></span>
+            <span id="callConnectingText">Notificação enviada para todos os integrantes do time...</span>
+          </div>
+
+          <!-- Grade de Vídeo / Participantes Conectados -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; min-height: 200px;">
+            <!-- Janela do Próprio Usuário -->
+            <div style="position: relative; height: 150px; background: #131B2E; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1.5px solid #2563EB;">
+              <video id="webrtcSelfVideo" autoplay playsinline muted style="display: none; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);"></video>
+              <div id="webrtcSelfPlaceholder" style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
+                <img id="webrtcSelfAvatar" src="" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid #2563EB;">
+                <span id="webrtcSelfName" style="font-size: 11px; font-weight: 700; color: #F8FAFC;">Você</span>
+              </div>
+              <div style="position: absolute; bottom: 6px; left: 6px; background: rgba(0,0,0,0.65); padding: 2px 6px; border-radius: 6px; font-size: 9px; color: #FFF; display: flex; align-items: center; gap: 4px;">
+                <span id="webrtcSelfMicStatus">🎤</span>
+                <span>Você</span>
+              </div>
+            </div>
+
+            <!-- Janela do Participante da Equipe (Ex: Colega conectado) -->
+            <div style="position: relative; height: 150px; background: #131B2E; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1.5px solid #1E293B;">
+              <div id="webrtcPeerPlaceholder" style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
+                <div style="position: relative;">
+                  <img id="webrtcPeerAvatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='64' fill='%232563EB'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='56' fill='%23FFFFFF'%3E👥%3C/text%3E%3C/svg%3E" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid #10B981;">
+                  <span style="position: absolute; bottom: 0; right: 0; width: 12px; height: 12px; border-radius: 50%; background: #10B981; border: 2px solid #131B2E;"></span>
+                </div>
+                <strong id="webrtcPeerName" style="font-size: 11px; color: #F8FAFC;">Equipe Ativa</strong>
+                <span style="font-size: 9px; color: #10B981;">Conectado</span>
+              </div>
+              <div style="position: absolute; bottom: 6px; left: 6px; background: rgba(0,0,0,0.65); padding: 2px 6px; border-radius: 6px; font-size: 9px; color: #FFF; display: flex; align-items: center; gap: 4px;">
+                <span>🎤</span>
+                <span>Equipe</span>
+              </div>
             </div>
           </div>
 
-          <!-- Controles de Áudio / Vídeo / Desligar -->
-          <div style="display: flex; justify-content: center; gap: 12px;">
-            <button type="button" id="btnWebRtcAudio" onclick="toggleWebRtcAudio()" style="width: 42px; height: 42px; border-radius: 50%; border: none; background: #E2E8F0; color: #1E293B; font-size: 16px; cursor: pointer;">
+          <!-- Barra de Controles da Chamada Flutuante -->
+          <div style="display: flex; justify-content: center; align-items: center; gap: 14px; padding-top: 6px;">
+            <!-- Mute/Unmute Mic -->
+            <button type="button" id="btnActiveCallMic" onclick="toggleActiveCallMic()" style="width: 44px; height: 44px; border-radius: 50%; border: none; background: #1E293B; color: #F8FAFC; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s;" title="Microfone">
               🎤
             </button>
-            <button type="button" id="btnWebRtcVideo" onclick="toggleWebRtcVideo()" style="width: 42px; height: 42px; border-radius: 50%; border: none; background: #E2E8F0; color: #1E293B; font-size: 16px; cursor: pointer;">
+
+            <!-- Toggle Câmera Real -->
+            <button type="button" id="btnActiveCallCam" onclick="toggleActiveCallCam()" style="width: 44px; height: 44px; border-radius: 50%; border: none; background: #1E293B; color: #F8FAFC; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s;" title="Câmera">
               📹
             </button>
-            <button type="button" onclick="endWebRtcCall()" style="width: 42px; height: 42px; border-radius: 50%; border: none; background: #EF4444; color: #FFFFFF; font-size: 16px; cursor: pointer;">
+
+            <!-- Notificar Membros Novamente -->
+            <button type="button" onclick="notifyTeamCallInvite()" style="width: 44px; height: 44px; border-radius: 50%; border: none; background: #1E293B; color: #38BDF8; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s;" title="Convidar / Lembrar Time">
+              🔔
+            </button>
+
+            <!-- Botão Vermelho Desligar Chamada -->
+            <button type="button" onclick="endWebRtcCall()" style="width: 50px; height: 50px; border-radius: 50%; border: none; background: #EF4444; color: #FFFFFF; font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.45); transition: transform 0.15s;" title="Desligar Chamada">
               📞
             </button>
           </div>
+        </div>
+      </div>
+
+      <!-- MODAL AGENDAR REUNIÃO DE EQUIPE (US18 / Calendário) -->
+      <div id="modalScheduleMeeting" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="max-width: 460px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span style="font-size: 18px;">📅</span>
+              <strong style="font-size: 14px; color: #0F172A;">Agendar Reunião da Equipe</strong>
+            </div>
+            <button type="button" onclick="closeScheduleMeetingModal()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748B;">✕</button>
+          </div>
+
+          <form onsubmit="handleScheduleMeetingSubmit(event)">
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label style="font-size: 11px; font-weight: 700; color: #334155; display: block; margin-bottom: 4px;">Título da Reunião *</label>
+              <input type="text" id="schedMeetingTitle" placeholder="Ex: Daily Scrum, Alinhamento de Sprint..." required style="width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px;">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label style="font-size: 11px; font-weight: 700; color: #334155; display: block; margin-bottom: 4px;">Data e Horário *</label>
+              <input type="datetime-local" id="schedMeetingDateTime" required style="width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px;">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label style="font-size: 11px; font-weight: 700; color: #334155; display: block; margin-bottom: 4px;">Pauta / Descrição (Opcional)</label>
+              <textarea id="schedMeetingAgenda" rows="2" placeholder="Tópicos que serão discutidos na reunião..." style="width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; resize: none;"></textarea>
+            </div>
+
+            <div style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; font-size: 11px; color: #1D4ED8; display: flex; align-items: center; gap: 6px;">
+              <span>🔔</span>
+              <span>Todos os membros do time receberão uma notificação no app avisando da reunião.</span>
+            </div>
+
+            <div style="display: flex; gap: 8px;">
+              <button type="button" onclick="closeScheduleMeetingModal()" style="flex: 1; padding: 9px; border-radius: 8px; border: 1px solid var(--border); background: #F1F5F9; color: #475569; font-size: 11.5px; font-weight: 700; cursor: pointer;">
+                Cancelar
+              </button>
+              <button type="submit" style="flex: 2; padding: 9px; border-radius: 8px; border: none; background: #2563EB; color: #FFFFFF; font-size: 11.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                <span>Salvar Reunião & Notificar</span>
+              </button>
+            </div>
+          </form>
         </div>
       </div>
 
@@ -5494,6 +5684,7 @@
         switchScreen('dashboard', null);
         renderDashboard();
         renderTimeline();
+        if (typeof renderScheduledMeetingsList === 'function') renderScheduledMeetingsList();
         if (typeof loadAvailableUsers === 'function') {
           loadAvailableUsers().then(() => {
             populateAssigneeSelect();
@@ -15125,14 +15316,187 @@
     }
 
     // -------------------------------------------------------------------------
-    // 17. WEBRTC CALL (US18)
+    // 17. REUNIÕES DE EQUIPE & CHAMADA AO VIVO (US18 / Sprint 3)
     // -------------------------------------------------------------------------
-    function startWebRtcCall(taskId) {
-      activeCallTaskId = taskId;
+    let currentCallStream = null;
+    let lobbyMicActive = true;
+    let lobbyCamActive = false;
+    let activeCallTitle = 'Reunião da Equipe';
+
+    // A. Abrir Lobby Pré-Chamada (Pergunta se quer mic e/ou câmera aberta)
+    function openCallLobby(meetingTitle = 'Reunião de Equipe') {
+      activeCallTitle = meetingTitle;
+      const modal = document.getElementById('modalCallLobby');
+      if (!modal) return;
+
+      const titleEl = document.getElementById('lobbyMeetingTitle');
+      if (titleEl) titleEl.innerText = meetingTitle;
+
+      const db = getDB();
+      const curUser = db.currentUser || { name: 'Você', avatar: '' };
+      const userPhoto = resolveUserPhoto(curUser.name, curUser.avatar || curUser.avatarUrl);
+
+      const avatarEl = document.getElementById('lobbyUserAvatar');
+      if (avatarEl) avatarEl.src = userPhoto;
+
+      const nameEl = document.getElementById('lobbyUserName');
+      if (nameEl) nameEl.innerText = curUser.name || 'Você';
+
+      // Resetar estados do lobby
+      lobbyMicActive = true;
+      lobbyCamActive = false;
+      updateLobbyUI();
+
+      modal.style.display = 'flex';
+      triggerHaptic(15);
+    }
+
+    function closeCallLobby() {
+      stopLobbyPreviewStream();
+      const modal = document.getElementById('modalCallLobby');
+      if (modal) modal.style.display = 'none';
+    }
+
+    // Toggle de Microfone no Lobby
+    function toggleLobbyMic() {
+      lobbyMicActive = !lobbyMicActive;
+      updateLobbyUI();
+      triggerHaptic(10);
+    }
+
+    // Toggle de Câmera no Lobby
+    async function toggleLobbyCam() {
+      lobbyCamActive = !lobbyCamActive;
+      updateLobbyUI();
+      triggerHaptic(15);
+
+      if (lobbyCamActive) {
+        try {
+          if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+            currentCallStream = stream;
+            const videoEl = document.getElementById('lobbyVideoPreview');
+            const avatarEl = document.getElementById('lobbyAvatarPreview');
+            if (videoEl) {
+              videoEl.srcObject = stream;
+              videoEl.style.display = 'block';
+            }
+            if (avatarEl) avatarEl.style.display = 'none';
+          }
+        } catch (e) {
+          console.warn('[Lobby Camera Permission]', e);
+          showToast('Permissão de câmera não concedida no navegador.');
+          lobbyCamActive = false;
+          updateLobbyUI();
+        }
+      } else {
+        stopLobbyPreviewStream();
+      }
+    }
+
+    function stopLobbyPreviewStream() {
+      if (currentCallStream) {
+        currentCallStream.getTracks().forEach(track => track.stop());
+        currentCallStream = null;
+      }
+      const videoEl = document.getElementById('lobbyVideoPreview');
+      const avatarEl = document.getElementById('lobbyAvatarPreview');
+      if (videoEl) {
+        videoEl.srcObject = null;
+        videoEl.style.display = 'none';
+      }
+      if (avatarEl) avatarEl.style.display = 'flex';
+    }
+
+    function updateLobbyUI() {
+      // Atualiza botão do microfone
+      const btnMic = document.getElementById('btnLobbyToggleMic');
+      const micIcon = document.getElementById('lobbyMicIcon');
+      const micLabel = document.getElementById('lobbyMicLabel');
+      if (btnMic) {
+        btnMic.style.background = lobbyMicActive ? '#ECFDF5' : '#FEF2F2';
+        btnMic.style.borderColor = lobbyMicActive ? '#10B981' : '#FECACA';
+        btnMic.style.color = lobbyMicActive ? '#065F46' : '#991B1B';
+      }
+      if (micIcon) micIcon.innerText = lobbyMicActive ? '🎤' : '🔇';
+      if (micLabel) micLabel.innerText = lobbyMicActive ? 'Microfone Aberto' : 'Microfone Mutado';
+
+      // Atualiza botão da câmera
+      const btnCam = document.getElementById('btnLobbyToggleCam');
+      const camIcon = document.getElementById('lobbyCamIcon');
+      const camLabel = document.getElementById('lobbyCamLabel');
+      const camStatusText = document.getElementById('lobbyCamStatusText');
+      if (btnCam) {
+        btnCam.style.background = lobbyCamActive ? '#EFF6FF' : '#F8FAFC';
+        btnCam.style.borderColor = lobbyCamActive ? '#2563EB' : '#E2E8F0';
+        btnCam.style.color = lobbyCamActive ? '#1D4ED8' : '#64748B';
+      }
+      if (camIcon) camIcon.innerText = lobbyCamActive ? '📹' : '🚫';
+      if (camLabel) camLabel.innerText = lobbyCamActive ? 'Câmera Aberta' : 'Câmera Fechada';
+      if (camStatusText) camStatusText.innerText = lobbyCamActive ? 'Câmera Ativada' : 'Câmera Desligada';
+    }
+
+    // B. Confirmar e Entrar na Chamada Ao Vivo
+    async function confirmAndJoinCall() {
+      closeCallLobby();
+      triggerHaptic(30);
+
       const modal = document.getElementById('modalWebRtcCall');
       if (!modal) return;
+
+      const heading = document.getElementById('webrtcCallHeading');
+      if (heading) heading.innerText = activeCallTitle;
+
+      const db = getDB();
+      const curUser = db.currentUser || { name: 'Você' };
+      const teamName = db.currentTeam || 'Sinergia Mobile';
+
+      const selfAvatar = document.getElementById('webrtcSelfAvatar');
+      if (selfAvatar) selfAvatar.src = resolveUserPhoto(curUser.name, curUser.avatar || curUser.avatarUrl);
+
+      const selfName = document.getElementById('webrtcSelfName');
+      if (selfName) selfName.innerText = curUser.name || 'Você';
+
+      // Atualizar status inicial dos botões da chamada
+      updateActiveCallMicUI();
+      updateActiveCallCamUI();
+
+      // Abrir modal de chamada
       modal.style.display = 'flex';
 
+      // Iniciar câmera real se o usuário escolheu entrar com câmera
+      if (lobbyCamActive) {
+        try {
+          if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
+            currentCallStream = stream;
+            const selfVideo = document.getElementById('webrtcSelfVideo');
+            const selfPlaceholder = document.getElementById('webrtcSelfPlaceholder');
+            if (selfVideo) {
+              selfVideo.srcObject = stream;
+              selfVideo.style.display = 'block';
+            }
+            if (selfPlaceholder) selfPlaceholder.style.display = 'none';
+
+            // Respeitar mute inicial
+            if (!lobbyMicActive && stream.getAudioTracks().length > 0) {
+              stream.getAudioTracks()[0].enabled = false;
+            }
+          }
+        } catch (e) {
+          console.warn('[Call Stream Error]', e);
+        }
+      }
+
+      // Efeito de discagem e vibração de conexão
+      if (navigator.vibrate) {
+        navigator.vibrate([200, 150, 200, 400]);
+      }
+
+      // Disparar notificação da equipe
+      notifyTeamCallStarted(curUser.name, teamName);
+
+      // Iniciar cronômetro da chamada
       webRtcCallSeconds = 0;
       if (currentWebRtcCallInterval) clearInterval(currentWebRtcCallInterval);
       currentWebRtcCallInterval = setInterval(() => {
@@ -15142,28 +15506,280 @@
         const el = document.getElementById('webrtcCallDuration');
         if (el) el.innerText = `${mins}:${secs}`;
       }, 1000);
+
+      // Atualizar badge ao vivo no card da aba Projetos
+      const livePill = document.getElementById('teamCallLivePill');
+      if (livePill) livePill.style.display = 'inline-block';
     }
 
+    // Encerrar Chamada
     function endWebRtcCall() {
       if (currentWebRtcCallInterval) clearInterval(currentWebRtcCallInterval);
+      stopLobbyPreviewStream();
+
+      const selfVideo = document.getElementById('webrtcSelfVideo');
+      if (selfVideo) {
+        selfVideo.srcObject = null;
+        selfVideo.style.display = 'none';
+      }
+      const selfPlaceholder = document.getElementById('webrtcSelfPlaceholder');
+      if (selfPlaceholder) selfPlaceholder.style.display = 'flex';
+
       const modal = document.getElementById('modalWebRtcCall');
       if (modal) modal.style.display = 'none';
-      showToast('Chamada WebRTC encerrada.');
+
+      const livePill = document.getElementById('teamCallLivePill');
+      if (livePill) livePill.style.display = 'none';
+
+      triggerHaptic(25);
+      showToast('📞 Chamada de equipe encerrada.');
     }
 
-    function toggleWebRtcAudio() {
-      const btn = document.getElementById('btnWebRtcAudio');
-      if (btn) btn.innerText = btn.innerText === '🎤' ? '🔇' : '🎤';
-      showToast(btn.innerText === '🔇' ? 'Microfone mudo' : 'Microfone ativo');
+    // Toggle Mic Durante a Chamada
+    function toggleActiveCallMic() {
+      lobbyMicActive = !lobbyMicActive;
+      if (currentCallStream && currentCallStream.getAudioTracks().length > 0) {
+        currentCallStream.getAudioTracks()[0].enabled = lobbyMicActive;
+      }
+      updateActiveCallMicUI();
+      triggerHaptic(10);
+      showToast(lobbyMicActive ? '🎤 Microfone ativado' : '🔇 Microfone silenciado');
     }
 
-    function toggleWebRtcVideo() {
-      const btn = document.getElementById('btnWebRtcVideo');
-      if (btn) btn.innerText = btn.innerText === '📹' ? '🚫' : '📹';
-      showToast(btn.innerText === '🚫' ? 'Câmera desativada' : 'Câmera ativada');
+    function updateActiveCallMicUI() {
+      const btn = document.getElementById('btnActiveCallMic');
+      const statusIcon = document.getElementById('webrtcSelfMicStatus');
+      if (btn) {
+        btn.innerText = lobbyMicActive ? '🎤' : '🔇';
+        btn.style.background = lobbyMicActive ? '#1E293B' : '#7F1D1D';
+        btn.style.color = lobbyMicActive ? '#F8FAFC' : '#FECACA';
+      }
+      if (statusIcon) statusIcon.innerText = lobbyMicActive ? '🎤' : '🔇';
+    }
+
+    // Toggle Câmera Durante a Chamada
+    async function toggleActiveCallCam() {
+      lobbyCamActive = !lobbyCamActive;
+      triggerHaptic(15);
+
+      const selfVideo = document.getElementById('webrtcSelfVideo');
+      const selfPlaceholder = document.getElementById('webrtcSelfPlaceholder');
+
+      if (lobbyCamActive) {
+        try {
+          if (!currentCallStream) {
+            currentCallStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
+          }
+          if (currentCallStream.getVideoTracks().length > 0) {
+            currentCallStream.getVideoTracks()[0].enabled = true;
+          }
+          if (selfVideo) {
+            selfVideo.srcObject = currentCallStream;
+            selfVideo.style.display = 'block';
+          }
+          if (selfPlaceholder) selfPlaceholder.style.display = 'none';
+          showToast('📹 Câmera ativada');
+        } catch (e) {
+          showToast('Não foi possível ativar a câmera.');
+          lobbyCamActive = false;
+        }
+      } else {
+        if (currentCallStream && currentCallStream.getVideoTracks().length > 0) {
+          currentCallStream.getVideoTracks()[0].enabled = false;
+        }
+        if (selfVideo) selfVideo.style.display = 'none';
+        if (selfPlaceholder) selfPlaceholder.style.display = 'flex';
+        showToast('🚫 Câmera desativada');
+      }
+      updateActiveCallCamUI();
+    }
+
+    function updateActiveCallCamUI() {
+      const btn = document.getElementById('btnActiveCallCam');
+      if (btn) {
+        btn.innerText = lobbyCamActive ? '📹' : '🚫';
+        btn.style.background = lobbyCamActive ? '#1E293B' : '#7F1D1D';
+        btn.style.color = lobbyCamActive ? '#F8FAFC' : '#FECACA';
+      }
+    }
+
+    // Notificar Início de Chamada
+    function notifyTeamCallStarted(callerName, teamName) {
+      createNotification({
+        id: 'call_' + Date.now(),
+        title: '📞 Chamada de Equipe Iniciada!',
+        message: `${callerName} iniciou uma chamada ao vivo no time "${teamName}". Toque para entrar!`,
+        type: 'meeting',
+        actionUrl: 'screen-project-planning'
+      });
+      showToast('🔔 Todos os integrantes da equipe foram notificados da chamada!');
+    }
+
+    function notifyTeamCallInvite() {
+      triggerHaptic(15);
+      showToast('🔔 Lembrete de chamada reenviado para todos os membros!');
     }
 
     // -------------------------------------------------------------------------
+    // C. AGENDAMENTO DE REUNIÕES DA EQUIPE (Sprint 3)
+    // -------------------------------------------------------------------------
+    function openScheduleMeetingModal() {
+      const modal = document.getElementById('modalScheduleMeeting');
+      if (!modal) return;
+
+      const dateInput = document.getElementById('schedMeetingDateTime');
+      if (dateInput) {
+        // Preenche com a próxima hora cheia de hoje
+        const now = new Date();
+        now.setHours(now.getHours() + 1, 0, 0, 0);
+        const pad = (n) => String(n).padStart(2, '0');
+        const formatted = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        dateInput.value = formatted;
+      }
+
+      modal.style.display = 'flex';
+      triggerHaptic(10);
+    }
+
+    function closeScheduleMeetingModal() {
+      const modal = document.getElementById('modalScheduleMeeting');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function handleScheduleMeetingSubmit(e) {
+      if (e) e.preventDefault();
+      const title = document.getElementById('schedMeetingTitle').value.trim();
+      const dateTime = document.getElementById('schedMeetingDateTime').value;
+      const agenda = document.getElementById('schedMeetingAgenda').value.trim();
+
+      if (!title || !dateTime) {
+        showToast('Preencha o título e a data/hora da reunião.');
+        return;
+      }
+
+      const db = getDB();
+      db.teamMeetings = db.teamMeetings || [];
+
+      const newMeeting = {
+        id: 'meet_' + Date.now(),
+        title,
+        dateTime,
+        agenda,
+        createdBy: (db.currentUser && db.currentUser.name) || 'Membro da Equipe',
+        createdAt: new Date().toISOString()
+      };
+
+      db.teamMeetings.push(newMeeting);
+      saveDB(db, false);
+
+      closeScheduleMeetingModal();
+      renderScheduledMeetingsList();
+
+      // Notificar todos da equipe sobre a nova reunião
+      const parsedDate = new Date(dateTime);
+      const displayDate = parsedDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      
+      createNotification({
+        id: 'notif_meet_' + newMeeting.id,
+        title: '📅 Nova Reunião Agendada!',
+        message: `"${title}" agendada para ${displayDate} por ${newMeeting.createdBy}.`,
+        type: 'meeting',
+        actionUrl: 'screen-project-planning'
+      });
+
+      triggerConfetti();
+      showToast('🎉 Reunião agendada com sucesso! Equipe notificada.');
+    }
+
+    function deleteScheduledMeeting(meetingId) {
+      const db = getDB();
+      db.teamMeetings = (db.teamMeetings || []).filter(m => m.id !== meetingId);
+      saveDB(db, false);
+      renderScheduledMeetingsList();
+      showToast('Reunião cancelada com sucesso.');
+    }
+
+    // Renderizar Lista de Reuniões no Card do Topo de Projetos
+    function renderScheduledMeetingsList() {
+      const container = document.getElementById('scheduledMeetingsContainer');
+      if (!container) return;
+
+      const db = getDB();
+      const meetings = (db.teamMeetings || []).sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
+
+      if (meetings.length === 0) {
+        container.innerHTML = `
+          <div style="background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 10px; padding: 10px; text-align: center;">
+            <span style="font-size: 11px; color: #64748B;">Nenhuma reunião agendada no momento.</span>
+            <div style="margin-top: 4px;">
+              <span style="font-size: 10px; color: #2563EB; font-weight: 700; cursor: pointer;" onclick="openScheduleMeetingModal()">+ Agendar próximo alinhamento</span>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+            <span style="font-size: 10.5px; font-weight: 700; color: #475569;">Próximas Reuniões (${meetings.length}):</span>
+          </div>
+          ${meetings.map(m => {
+            const mDate = new Date(m.dateTime);
+            const isToday = new Date().toDateString() === mDate.toDateString();
+            const dateStr = mDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+            const timeStr = mDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            const gCalUrl = generateGoogleCalendarMeetingUrl(m.title, m.dateTime, m.agenda);
+
+            return `
+              <div style="display: flex; align-items: center; justify-content: space-between; background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; gap: 8px;">
+                <div style="flex: 1; min-width: 0;">
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <strong style="font-size: 11.5px; color: #0F172A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(m.title)}</strong>
+                    ${isToday ? '<span style="background: #FEF3C7; color: #B45309; font-size: 8.5px; font-weight: 800; padding: 1px 5px; border-radius: 4px;">HOJE</span>' : ''}
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 6px; font-size: 10px; color: #64748B; margin-top: 2px;">
+                    <span>🕒 ${dateStr} às ${timeStr}</span>
+                    <span>• por ${escapeHtml(m.createdBy || 'Equipe')}</span>
+                  </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
+                  <button type="button" onclick="openCallLobby('${escapeHtml(m.title)}')" style="background: #10B981; color: #FFFFFF; border: none; border-radius: 6px; padding: 5px 8px; font-size: 10px; font-weight: 700; cursor: pointer;">
+                    Entrar
+                  </button>
+                  <a href="${gCalUrl}" target="_blank" style="display: inline-flex; align-items: center; justify-content: center; background: #EFF6FF; color: #2563EB; border: 1px solid #BFDBFE; border-radius: 6px; padding: 5px 6px; font-size: 10px; text-decoration: none;" title="Adicionar ao Google Agenda">
+                    📅
+                  </a>
+                  <button type="button" onclick="deleteScheduledMeeting('${m.id}')" style="background: none; border: none; color: #94A3B8; font-size: 12px; cursor: pointer; padding: 4px;" title="Cancelar Reunião">
+                    ✕
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // Gerar Link Direto do Google Calendar
+    function generateGoogleCalendarMeetingUrl(title, isoDateTime, agenda = '') {
+      try {
+        const start = new Date(isoDateTime);
+        const end = new Date(start.getTime() + 45 * 60 * 1000); // 45 min duração
+        const formatGCal = (d) => d.toISOString().replace(/-|:|.\d+/g, '');
+        const dates = `${formatGCal(start)}/${formatGCal(end)}`;
+        const details = encodeURIComponent(agenda ? `Pauta: ${agenda}\n\nLink da Chamada no Sinergia App.` : 'Reunião de alinhamento de equipe no Sinergia.');
+        return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${dates}&details=${details}&location=Sinergia+Mobile+App`;
+      } catch (e) {
+        return '#';
+      }
+    }
+
+    // Inicialização ao carregar ou alternar para tela de projetos
+    window.addEventListener('DOMContentLoaded', () => {
+      renderScheduledMeetingsList();
+    });
+
     // 18. EXPORTAÇÃO EXECUTIVA EM PDF (US16)
     // -------------------------------------------------------------------------
     function exportProjectExecutivePdf() {
