@@ -3890,24 +3890,24 @@
             <span id="callConnectingText">Notificação enviada para todos os integrantes do time...</span>
           </div>
 
-          <!-- Grade de Vídeo / Participantes Conectados -->
-          <div id="webrtcParticipantsGrid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; min-height: 180px;">
-            <!-- Janela do Próprio Usuário -->
-            <div id="webrtcSelfCard" style="position: relative; height: 160px; background: #131B2E; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 2px solid #2563EB; transition: border-color 0.2s ease, box-shadow 0.2s ease;">
-              <video id="webrtcSelfVideo" autoplay playsinline muted style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 5; transform: scaleX(-1); border-radius: 12px;"></video>
+          <!-- Grade Dinâmica de Participantes Conectados (Agrupa/Desagrupa dinamicamente) -->
+          <div id="webrtcParticipantsGrid" style="display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 14px; min-height: 190px; width: 100%; transition: all 0.3s ease;">
+            <!-- Janela do Próprio Usuário (Expandida e centralizada quando sozinho; divide em grade quando há colegas) -->
+            <div id="webrtcSelfCard" style="position: relative; width: 100%; max-width: 440px; height: 230px; background: #131B2E; border-radius: 14px; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 2px solid #2563EB; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);">
+              <video id="webrtcSelfVideo" autoplay playsinline muted style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 5; transform: scaleX(-1); border-radius: 14px;"></video>
               <div id="webrtcSelfPlaceholder" style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
-                <img id="webrtcSelfAvatar" src="" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid #2563EB;">
-                <span id="webrtcSelfName" style="font-size: 11px; font-weight: 700; color: #F8FAFC;">Você</span>
+                <img id="webrtcSelfAvatar" src="" style="width: 58px; height: 58px; border-radius: 50%; object-fit: cover; border: 2px solid #2563EB;">
+                <span id="webrtcSelfName" style="font-size: 12px; font-weight: 700; color: #F8FAFC;">Você</span>
               </div>
-              <div style="position: absolute; bottom: 6px; left: 6px; background: rgba(0,0,0,0.7); padding: 2px 6px; border-radius: 6px; font-size: 9px; color: #FFF; display: flex; align-items: center; gap: 4px; z-index: 10;">
+              <div style="position: absolute; bottom: 8px; left: 8px; background: rgba(0,0,0,0.75); padding: 3px 8px; border-radius: 6px; font-size: 10px; color: #FFF; display: flex; align-items: center; gap: 4px; z-index: 10;">
                 <span id="webrtcSelfMicStatus">🎤</span>
                 <span>Você</span>
                 <span id="webrtcSelfSpeakingPill" style="display: none; color: #10B981; font-weight: bold; margin-left: 2px;">🟢 Falando</span>
               </div>
             </div>
 
-            <!-- Janela do Participante da Equipe (Peer) -->
-            <div id="webrtcPeerCard" style="position: relative; height: 160px; background: #131B2E; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 2px solid #1E293B; transition: border-color 0.2s ease, box-shadow 0.2s ease;">
+            <!-- Janela do Colega da Equipe (Peer) - Oculta quando ninguém estiver conectado; surge quando alguém entra -->
+            <div id="webrtcPeerCard" style="display: none; position: relative; width: 100%; height: 160px; background: #131B2E; border-radius: 14px; overflow: hidden; align-items: center; justify-content: center; border: 2px solid #1E293B; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);">
               <!-- Vídeo e Áudio Remoto Real -->
               <video id="webrtcPeerVideo" autoplay playsinline style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 5; border-radius: 12px;"></video>
               <audio id="webrtcPeerAudio" autoplay playsinline></audio>
@@ -9685,72 +9685,6 @@
       if (codeEl) codeEl.innerText = 'Gerando convite no PostgreSQL...';
       if (linkEl) linkEl.innerText = 'Gerando link...';
 
-      document.querySelectorAll('#inviteRoleSelector .invite-role-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.role === currentInviteRole);
-      });
-
-      const headers = { 'Content-Type': 'application/json' };
-      if (db.authToken) headers['Authorization'] = `Bearer ${db.authToken}`;
-
-      try {
-        const res = await apiFetch('/invites', {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            projectId: db.currentTeamId,
-            createdById: db.currentUser?.id,
-            role: currentInviteRole,
-            expiresInHours: 48
-          })
-        });
-        const data = await res.json();
-        if (data.success && data.data) {
-          activeInviteToken = data.data.token;
-          activeInviteLink = data.data.link || `${getInviteBaseUrl()}/?invite=${data.data.token}`;
-          if (codeEl) codeEl.innerText = activeInviteToken;
-          if (linkEl) linkEl.innerText = activeInviteLink;
-          renderInviteQRCode(activeInviteLink);
-        } else {
-          fallbackInviteCode();
-        }
-      } catch (e) {
-        console.warn('[Invite] Falha ao obter convite do servidor:', e);
-        fallbackInviteCode();
-      }
-    }
-
-    function fallbackInviteCode() {
-      const codeEl = document.getElementById('inviteTokenDisplay');
-      const linkEl = document.getElementById('inviteLinkText');
-      activeInviteToken = `sinergia-inv-${currentInviteRole.toLowerCase()}-2026`;
-      activeInviteLink = `${getInviteBaseUrl()}/?invite=${activeInviteToken}`;
-      if (codeEl) codeEl.innerText = activeInviteToken;
-      if (linkEl) linkEl.innerText = activeInviteLink;
-      renderInviteQRCode(activeInviteLink);
-    }
-
-    function renderInviteQRCode(text) {
-      const container = document.getElementById('inviteQrCodeContainer');
-      if (!container) return;
-      container.innerHTML = '';
-
-      if (typeof QRCode !== 'undefined') {
-        try {
-          qrcodeInstance = new QRCode(container, {
-            text: text,
-            width: 170,
-            height: 170,
-            colorDark: '#0F172A',
-            colorLight: '#FFFFFF',
-            correctLevel: QRCode.CorrectLevel.M
-          });
-        } catch (e) {
-          console.error('[QRCode Error]', e);
-          container.innerHTML = `<div style="font-size: 11px; color: #64748B; word-break: break-all;">${text}</div>`;
-        }
-      } else {
-        container.innerHTML = `<div style="font-size: 11px; color: #64748B; word-break: break-all;">${text}</div>`;
-      }
     }
 
     function copyInviteCode() {
@@ -15601,20 +15535,42 @@
           console.log('[WebRTC Remote Track Received]', event.track.kind);
           const remoteStream = event.streams[0] || new MediaStream([event.track]);
 
-          const peerVideo = document.getElementById('webrtcPeerVideo');
-          const peerAudio = document.getElementById('webrtcPeerAudio');
-          const peerPlaceholder = document.getElementById('webrtcPeerPlaceholder');
-
-          if (peerAudio) {
+          if (event.track.kind === 'audio') {
+            let peerAudio = document.getElementById('webrtcPeerAudio');
+            if (!peerAudio) {
+              peerAudio = document.createElement('audio');
+              peerAudio.id = 'webrtcPeerAudio';
+              peerAudio.autoplay = true;
+              peerAudio.setAttribute('playsinline', '');
+              document.body.appendChild(peerAudio);
+            }
             peerAudio.srcObject = remoteStream;
-            peerAudio.play().catch(e => console.warn('[Audio Play Error]', e));
+            peerAudio.muted = false;
+            peerAudio.volume = 1.0;
+            const playPromise = peerAudio.play();
+            if (playPromise !== undefined) {
+              playPromise.catch(e => {
+                console.warn('[Audio Play Promise Error, waiting touch/click]', e);
+                const resume = () => {
+                  peerAudio.play();
+                  window.removeEventListener('click', resume);
+                  window.removeEventListener('touchstart', resume);
+                };
+                window.addEventListener('click', resume, { once: true });
+                window.addEventListener('touchstart', resume, { once: true });
+              });
+            }
           }
 
-          if (event.track.kind === 'video' && peerVideo) {
-            peerVideo.srcObject = remoteStream;
-            peerVideo.style.display = 'block';
-            if (peerPlaceholder) peerPlaceholder.style.display = 'none';
-            peerVideo.play().catch(e => console.warn('[Video Play Error]', e));
+          if (event.track.kind === 'video') {
+            const peerVideo = document.getElementById('webrtcPeerVideo');
+            const peerPlaceholder = document.getElementById('webrtcPeerPlaceholder');
+            if (peerVideo) {
+              peerVideo.srcObject = remoteStream;
+              peerVideo.style.display = 'block';
+              if (peerPlaceholder) peerPlaceholder.style.display = 'none';
+              peerVideo.play().catch(e => console.warn('[Video Play Error]', e));
+            }
           }
         };
 
@@ -15842,7 +15798,9 @@
       const livePill = document.getElementById('teamCallLivePill');
       if (livePill) livePill.style.display = 'inline-block';
 
-      // 9. Atualizar visibilidade dos controles de Administrador
+      // 9. Atualizar visibilidade dos controles de Administrador e layout agrupado
+      currentPeerParticipant = null;
+      updateParticipantsGridLayout();
       updateAdminControlsUI();
     }
 
@@ -16073,6 +16031,52 @@
         });
         showToast(`🚷 ${currentPeerParticipant.name} foi removido da chamada.`);
       } catch (e) {}
+    }
+
+    // D. Atualização do Layout Dinâmico dos Participantes (Agrupa/Desagrupa dinamicamente)
+    function updateParticipantsGridLayout() {
+      const grid = document.getElementById('webrtcParticipantsGrid');
+      const selfCard = document.getElementById('webrtcSelfCard');
+      const peerCard = document.getElementById('webrtcPeerCard');
+      const bannerText = document.getElementById('callConnectingText');
+      if (!grid || !selfCard) return;
+
+      if (!currentPeerParticipant) {
+        // Apenas o próprio usuário (1 pessoa na chamada)
+        // Agrupa em destaque centralizado e expandido
+        grid.style.display = 'flex';
+        grid.style.justifyContent = 'center';
+        grid.style.alignItems = 'center';
+        selfCard.style.width = '100%';
+        selfCard.style.maxWidth = '420px';
+        selfCard.style.height = '230px';
+
+        // Oculta completamente o quadrado do colega para não sobrar na chamada
+        if (peerCard) {
+          peerCard.style.display = 'none';
+        }
+        if (bannerText) {
+          bannerText.innerText = 'Aguardando colegas entrarem na chamada...';
+        }
+      } else {
+        // Colega entrou (2 pessoas na chamada)
+        // Desagrupa em 2 quadrados lado a lado perfeitamente divididos
+        grid.style.display = 'grid';
+        grid.style.gridTemplateColumns = '1fr 1fr';
+        grid.style.gap = '8px';
+        selfCard.style.width = '100%';
+        selfCard.style.maxWidth = 'none';
+        selfCard.style.height = '160px';
+
+        // Exibe o quadrado do colega
+        if (peerCard) {
+          peerCard.style.display = 'flex';
+          peerCard.style.height = '160px';
+        }
+        if (bannerText) {
+          bannerText.innerText = `🟢 Conectado com ${currentPeerParticipant.name}`;
+        }
+      }
     }
 
     function notifyTeamCallInvite() {
@@ -16360,11 +16364,15 @@
                     btnMute.innerText = newPeer.isMuted ? '🔊 Desmutar' : '🔇 Mutar';
                   }
 
+                  // Atualizar o layout agrupado/desagrupado
+                  updateParticipantsGridLayout();
+
                   // Se acabou de entrar um novo peer e ainda não conectamos, envia oferta WebRTC
                   if (hadNoPeer && peerConnection) {
                     setTimeout(() => { createAndSendOffer(); }, 400);
                   }
                 } else {
+                  const hadPeerBefore = !!currentPeerParticipant;
                   currentPeerParticipant = null;
                   const peerNameEl = document.getElementById('webrtcPeerName');
                   const peerBadgeName = document.getElementById('webrtcPeerBadgeName');
@@ -16373,6 +16381,10 @@
                   if (peerBadgeName) peerBadgeName.innerText = 'Equipe';
                   if (peerStatusLabel) peerStatusLabel.innerText = 'Aguardando colegas...';
                   setPeerSpeakingUI(false);
+                  updateParticipantsGridLayout();
+                  if (hadPeerBefore) {
+                    showToast('👤 O participante saiu da chamada.');
+                  }
                 }
               }
 
