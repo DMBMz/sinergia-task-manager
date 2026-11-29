@@ -1785,6 +1785,112 @@ export class AppRepository {
     note.convertedTaskId = convertedTaskId;
     return note;
   }
+
+  // --- Team Calls & Meetings System (US18 / Sprint 3) ---
+  getTeamMeetings(team?: string): any[] {
+    const list = Array.from(this.teamMeetings.values());
+    if (!team) return list.sort((a, b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime());
+    const tLower = team.trim().toLowerCase();
+    return list.filter(m => !m.team || m.team.trim().toLowerCase() === tLower)
+               .sort((a, b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime());
+  }
+
+  createTeamMeeting(data: any): any {
+    const id = data.id || 'meet-' + uuidv4().slice(0, 8);
+    const meeting = {
+      id,
+      team: (data.team || 'Professores').trim(),
+      title: data.title,
+      dateTime: data.dateTime,
+      agenda: data.agenda || '',
+      createdBy: data.createdBy || 'Equipe',
+      createdAt: new Date()
+    };
+    this.teamMeetings.set(id, meeting);
+
+    const parsedDate = new Date(meeting.dateTime);
+    const displayDate = parsedDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+    this.teamNotifications.unshift({
+      id: 'notif-meet-' + id,
+      team: meeting.team,
+      title: '📅 Nova Reunião Agendada!',
+      message: `"${meeting.title}" para ${displayDate} por ${meeting.createdBy}.`,
+      type: 'meeting',
+      createdAt: new Date()
+    });
+
+    return meeting;
+  }
+
+  deleteTeamMeeting(id: string): boolean {
+    return this.teamMeetings.delete(id);
+  }
+
+  getActiveTeamCall(team?: string): any | null {
+    if (!team) return null;
+    const tLower = team.trim().toLowerCase();
+    const call = this.activeTeamCalls.get(tLower);
+    return call || null;
+  }
+
+  startTeamCall(data: any): any {
+    const team = (data.team || 'Professores').trim();
+    const tLower = team.toLowerCase();
+    const call = {
+      team,
+      callerName: data.callerName || 'Membro da Equipe',
+      callerAvatar: data.callerAvatar || '',
+      meetingTitle: data.meetingTitle || 'Reunião de Equipe',
+      startedAt: new Date(),
+      participants: [{
+        name: data.callerName || 'Membro da Equipe',
+        avatar: data.callerAvatar || '',
+        joinedAt: new Date()
+      }]
+    };
+    this.activeTeamCalls.set(tLower, call);
+
+    this.teamNotifications.unshift({
+      id: 'notif-call-' + Date.now(),
+      team,
+      title: '📞 Chamada de Equipe Iniciada!',
+      message: `${call.callerName} iniciou uma chamada ao vivo no time "${team}". Toque para entrar!`,
+      type: 'meeting',
+      createdAt: new Date()
+    });
+
+    return call;
+  }
+
+  joinTeamCall(team: string, userName: string, userAvatar?: string): any | null {
+    const tLower = (team || 'Professores').trim().toLowerCase();
+    const call = this.activeTeamCalls.get(tLower);
+    if (!call) return null;
+    if (!call.participants.some((p: any) => p.name === userName)) {
+      call.participants.push({
+        name: userName,
+        avatar: userAvatar || '',
+        joinedAt: new Date()
+      });
+    }
+    return call;
+  }
+
+  endTeamCall(team?: string): boolean {
+    if (!team) {
+      this.activeTeamCalls.clear();
+      return true;
+    }
+    const tLower = team.trim().toLowerCase();
+    return this.activeTeamCalls.delete(tLower);
+  }
+
+  getTeamNotifications(team?: string): any[] {
+    if (!team) return this.teamNotifications.slice(0, 40);
+    const tLower = team.trim().toLowerCase();
+    return this.teamNotifications.filter(n => !n.team || n.team.trim().toLowerCase() === tLower).slice(0, 40);
+  }
 }
 
 export const repository = new AppRepository();

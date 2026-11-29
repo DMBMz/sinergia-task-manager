@@ -382,5 +382,53 @@ export function createApp() {
     }
   });
 
+    // =========================================================================
+  // TEAM CALLS, MEETINGS & CROSS-DEVICE NOTIFICATIONS (US18 / Sprint 3)
+  // =========================================================================
+  app.get('/api/v1/team/meetings', (req, res) => {
+    const team = (req.query.team as string) || '';
+    const meetings = repository.getTeamMeetings(team);
+    return res.json({ success: true, meetings });
+  });
+
+  app.post('/api/v1/team/meetings', (req, res) => {
+    const meeting = repository.createTeamMeeting(req.body);
+    return res.status(201).json({ success: true, meeting });
+  });
+
+  app.delete('/api/v1/team/meetings/:id', (req, res) => {
+    const success = repository.deleteTeamMeeting(req.params.id);
+    return res.json({ success });
+  });
+
+  app.get('/api/v1/team/call/status', (req, res) => {
+    const team = (req.query.team as string) || '';
+    const call = repository.getActiveTeamCall(team);
+    return res.json({ isLive: !!call, call: call || null });
+  });
+
+  app.post('/api/v1/team/call/start', (req, res) => {
+    const call = repository.startTeamCall(req.body);
+    return res.status(201).json({ success: true, call });
+  });
+
+  app.post('/api/v1/team/call/join', (req, res) => {
+    const { team, userName, userAvatar } = req.body;
+    const call = repository.joinTeamCall(team, userName, userAvatar);
+    return res.json({ success: !!call, call });
+  });
+
+  app.post('/api/v1/team/call/end', (req, res) => {
+    const team = req.body.team || (req.query.team as string);
+    const success = repository.endTeamCall(team);
+    return res.json({ success });
+  });
+
+  app.get('/api/v1/team/notifications', (req, res) => {
+    const team = (req.query.team as string) || '';
+    const notifications = repository.getTeamNotifications(team);
+    return res.json({ success: true, notifications });
+  });
+
   return app;
 }

@@ -3891,7 +3891,7 @@
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; min-height: 200px;">
             <!-- Janela do Próprio Usuário -->
             <div style="position: relative; height: 150px; background: #131B2E; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1.5px solid #2563EB;">
-              <video id="webrtcSelfVideo" autoplay playsinline muted style="display: none; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);"></video>
+              <video id="webrtcSelfVideo" autoplay playsinline muted style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 5; transform: scaleX(-1); border-radius: 12px;"></video>
               <div id="webrtcSelfPlaceholder" style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
                 <img id="webrtcSelfAvatar" src="" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid #2563EB;">
                 <span id="webrtcSelfName" style="font-size: 11px; font-weight: 700; color: #F8FAFC;">Você</span>
@@ -15316,14 +15316,16 @@
     }
 
     // -------------------------------------------------------------------------
-    // 17. REUNIÕES DE EQUIPE & CHAMADA AO VIVO (US18 / Sprint 3)
+    // 17. REUNIÕES DE EQUIPE & CHAMADA AO VIVO SINCRONIZADA (US18 / Sprint 3)
     // -------------------------------------------------------------------------
     let currentCallStream = null;
     let lobbyMicActive = true;
     let lobbyCamActive = false;
-    let activeCallTitle = 'Reunião da Equipe';
+    let activeCallTitle = 'Reunião de Equipe';
+    let lastKnownCallStartedAt = null;
+    let isCurrentlyInCall = false;
 
-    // A. Abrir Lobby Pré-Chamada (Pergunta se quer mic e/ou câmera aberta)
+    // A. Abrir Lobby Pré-Chamada
     function openCallLobby(meetingTitle = 'Reunião de Equipe') {
       activeCallTitle = meetingTitle;
       const modal = document.getElementById('modalCallLobby');
@@ -15351,20 +15353,20 @@
       triggerHaptic(15);
     }
 
-    function closeCallLobby() {
-      stopLobbyPreviewStream();
+    function closeCallLobby(keepStream = false) {
+      if (!keepStream) {
+        stopLobbyPreviewStream();
+      }
       const modal = document.getElementById('modalCallLobby');
       if (modal) modal.style.display = 'none';
     }
 
-    // Toggle de Microfone no Lobby
     function toggleLobbyMic() {
       lobbyMicActive = !lobbyMicActive;
       updateLobbyUI();
       triggerHaptic(10);
     }
 
-    // Toggle de Câmera no Lobby
     async function toggleLobbyCam() {
       lobbyCamActive = !lobbyCamActive;
       updateLobbyUI();
@@ -15373,13 +15375,20 @@
       if (lobbyCamActive) {
         try {
           if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+            let stream = null;
+            try {
+              stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+            } catch (errVideo) {
+              stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            }
             currentCallStream = stream;
             const videoEl = document.getElementById('lobbyVideoPreview');
             const avatarEl = document.getElementById('lobbyAvatarPreview');
             if (videoEl) {
               videoEl.srcObject = stream;
+              videoEl.muted = true;
               videoEl.style.display = 'block';
+              try { await videoEl.play(); } catch(e) {}
             }
             if (avatarEl) avatarEl.style.display = 'none';
           }
@@ -15396,7 +15405,9 @@
 
     function stopLobbyPreviewStream() {
       if (currentCallStream) {
-        currentCallStream.getTracks().forEach(track => track.stop());
+        try {
+          currentCallStream.getTracks().forEach(track => track.stop());
+        } catch (e) {}
         currentCallStream = null;
       }
       const videoEl = document.getElementById('lobbyVideoPreview');
@@ -15409,7 +15420,6 @@
     }
 
     function updateLobbyUI() {
-      // Atualiza botão do microfone
       const btnMic = document.getElementById('btnLobbyToggleMic');
       const micIcon = document.getElementById('lobbyMicIcon');
       const micLabel = document.getElementById('lobbyMicLabel');
@@ -15421,7 +15431,6 @@
       if (micIcon) micIcon.innerText = lobbyMicActive ? '🎤' : '🔇';
       if (micLabel) micLabel.innerText = lobbyMicActive ? 'Microfone Aberto' : 'Microfone Mutado';
 
-      // Atualiza botão da câmera
       const btnCam = document.getElementById('btnLobbyToggleCam');
       const camIcon = document.getElementById('lobbyCamIcon');
       const camLabel = document.getElementById('lobbyCamLabel');
@@ -15438,8 +15447,10 @@
 
     // B. Confirmar e Entrar na Chamada Ao Vivo
     async function confirmAndJoinCall() {
-      closeCallLobby();
+      // Fecha o lobby preservando o stream ativo da câmera
+      closeCallLobby(true);
       triggerHaptic(30);
+      isCurrentlyInCall = true;
 
       const modal = document.getElementById('modalWebRtcCall');
       if (!modal) return;
@@ -15449,7 +15460,7 @@
 
       const db = getDB();
       const curUser = db.currentUser || { name: 'Você' };
-      const teamName = db.currentTeam || 'Sinergia Mobile';
+      const teamName = db.currentTeam || 'Professores';
 
       const selfAvatar = document.getElementById('webrtcSelfAvatar');
       if (selfAvatar) selfAvatar.src = resolveUserPhoto(curUser.name, curUser.avatar || curUser.avatarUrl);
@@ -15457,44 +15468,58 @@
       const selfName = document.getElementById('webrtcSelfName');
       if (selfName) selfName.innerText = curUser.name || 'Você';
 
-      // Atualizar status inicial dos botões da chamada
       updateActiveCallMicUI();
       updateActiveCallCamUI();
 
-      // Abrir modal de chamada
       modal.style.display = 'flex';
 
-      // Iniciar câmera real se o usuário escolheu entrar com câmera
+      // Renderizar o vídeo próprio da câmera se ativada
+      const selfVideo = document.getElementById('webrtcSelfVideo');
+      const selfPlaceholder = document.getElementById('webrtcSelfPlaceholder');
+
       if (lobbyCamActive) {
         try {
-          if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
+          let stream = currentCallStream;
+          if (!stream || stream.getVideoTracks().length === 0 || stream.getVideoTracks()[0].readyState === 'ended') {
+            try {
+              stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+            } catch (e1) {
+              stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            }
             currentCallStream = stream;
-            const selfVideo = document.getElementById('webrtcSelfVideo');
-            const selfPlaceholder = document.getElementById('webrtcSelfPlaceholder');
-            if (selfVideo) {
-              selfVideo.srcObject = stream;
-              selfVideo.style.display = 'block';
-            }
-            if (selfPlaceholder) selfPlaceholder.style.display = 'none';
+          }
 
-            // Respeitar mute inicial
-            if (!lobbyMicActive && stream.getAudioTracks().length > 0) {
-              stream.getAudioTracks()[0].enabled = false;
-            }
+          if (selfVideo && stream) {
+            selfVideo.srcObject = stream;
+            selfVideo.muted = true;
+            selfVideo.style.display = 'block';
+            if (selfPlaceholder) selfPlaceholder.style.display = 'none';
+            try { await selfVideo.play(); } catch(e) {}
           }
         } catch (e) {
-          console.warn('[Call Stream Error]', e);
+          console.warn('[Call Video Activation Error]', e);
         }
+      } else {
+        if (selfVideo) selfVideo.style.display = 'none';
+        if (selfPlaceholder) selfPlaceholder.style.display = 'flex';
       }
 
-      // Efeito de discagem e vibração de conexão
+      // Efeito sonoro/vibração de conexão
       if (navigator.vibrate) {
         navigator.vibrate([200, 150, 200, 400]);
       }
 
-      // Disparar notificação da equipe
-      notifyTeamCallStarted(curUser.name, teamName);
+      // Disparar início da chamada para o Backend (Cloud / Servidor)
+      apiFetch('/team/call/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          team: teamName,
+          callerName: curUser.name,
+          callerAvatar: curUser.avatar || curUser.avatarUrl,
+          meetingTitle: activeCallTitle
+        })
+      }).catch(err => console.warn('[Call Start Sync Error]', err));
 
       // Iniciar cronômetro da chamada
       webRtcCallSeconds = 0;
@@ -15507,13 +15532,13 @@
         if (el) el.innerText = `${mins}:${secs}`;
       }, 1000);
 
-      // Atualizar badge ao vivo no card da aba Projetos
       const livePill = document.getElementById('teamCallLivePill');
       if (livePill) livePill.style.display = 'inline-block';
     }
 
     // Encerrar Chamada
     function endWebRtcCall() {
+      isCurrentlyInCall = false;
       if (currentWebRtcCallInterval) clearInterval(currentWebRtcCallInterval);
       stopLobbyPreviewStream();
 
@@ -15530,6 +15555,16 @@
 
       const livePill = document.getElementById('teamCallLivePill');
       if (livePill) livePill.style.display = 'none';
+
+      const db = getDB();
+      const teamName = db.currentTeam || 'Professores';
+
+      // Notificar backend que a chamada encerrou
+      apiFetch('/team/call/end', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ team: teamName })
+      }).catch(() => {});
 
       triggerHaptic(25);
       showToast('📞 Chamada de equipe encerrada.');
@@ -15567,15 +15602,21 @@
 
       if (lobbyCamActive) {
         try {
-          if (!currentCallStream) {
-            currentCallStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
+          if (!currentCallStream || currentCallStream.getVideoTracks().length === 0 || currentCallStream.getVideoTracks()[0].readyState === 'ended') {
+            try {
+              currentCallStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+            } catch (e1) {
+              currentCallStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            }
           }
-          if (currentCallStream.getVideoTracks().length > 0) {
+          if (currentCallStream && currentCallStream.getVideoTracks().length > 0) {
             currentCallStream.getVideoTracks()[0].enabled = true;
           }
           if (selfVideo) {
             selfVideo.srcObject = currentCallStream;
+            selfVideo.muted = true;
             selfVideo.style.display = 'block';
+            try { await selfVideo.play(); } catch(e) {}
           }
           if (selfPlaceholder) selfPlaceholder.style.display = 'none';
           showToast('📹 Câmera ativada');
@@ -15603,25 +15644,13 @@
       }
     }
 
-    // Notificar Início de Chamada
-    function notifyTeamCallStarted(callerName, teamName) {
-      createNotification({
-        id: 'call_' + Date.now(),
-        title: '📞 Chamada de Equipe Iniciada!',
-        message: `${callerName} iniciou uma chamada ao vivo no time "${teamName}". Toque para entrar!`,
-        type: 'meeting',
-        actionUrl: 'screen-project-planning'
-      });
-      showToast('🔔 Todos os integrantes da equipe foram notificados da chamada!');
-    }
-
     function notifyTeamCallInvite() {
       triggerHaptic(15);
       showToast('🔔 Lembrete de chamada reenviado para todos os membros!');
     }
 
     // -------------------------------------------------------------------------
-    // C. AGENDAMENTO DE REUNIÕES DA EQUIPE (Sprint 3)
+    // C. AGENDAMENTO DE REUNIÕES DA EQUIPE COM SINCRONIZAÇÃO EM NUVEM
     // -------------------------------------------------------------------------
     function openScheduleMeetingModal() {
       const modal = document.getElementById('modalScheduleMeeting');
@@ -15629,7 +15658,6 @@
 
       const dateInput = document.getElementById('schedMeetingDateTime');
       if (dateInput) {
-        // Preenche com a próxima hora cheia de hoje
         const now = new Date();
         now.setHours(now.getHours() + 1, 0, 0, 0);
         const pad = (n) => String(n).padStart(2, '0');
@@ -15646,7 +15674,7 @@
       if (modal) modal.style.display = 'none';
     }
 
-    function handleScheduleMeetingSubmit(e) {
+    async function handleScheduleMeetingSubmit(e) {
       if (e) e.preventDefault();
       const title = document.getElementById('schedMeetingTitle').value.trim();
       const dateTime = document.getElementById('schedMeetingDateTime').value;
@@ -15659,13 +15687,16 @@
 
       const db = getDB();
       db.teamMeetings = db.teamMeetings || [];
+      const teamName = db.currentTeam || 'Professores';
+      const curUserName = (db.currentUser && db.currentUser.name) || 'Membro da Equipe';
 
       const newMeeting = {
         id: 'meet_' + Date.now(),
+        team: teamName,
         title,
         dateTime,
         agenda,
-        createdBy: (db.currentUser && db.currentUser.name) || 'Membro da Equipe',
+        createdBy: curUserName,
         createdAt: new Date().toISOString()
       };
 
@@ -15675,7 +15706,6 @@
       closeScheduleMeetingModal();
       renderScheduledMeetingsList();
 
-      // Notificar todos da equipe sobre a nova reunião
       const parsedDate = new Date(dateTime);
       const displayDate = parsedDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
       
@@ -15687,19 +15717,33 @@
         actionUrl: 'screen-project-planning'
       });
 
+      // Envia reunião para o Backend para sincronizar entre todos os celulares
+      apiFetch('/team/meetings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          team: teamName,
+          title,
+          dateTime,
+          agenda,
+          createdBy: curUserName
+        })
+      }).catch(err => console.warn('[Meeting Sync Error]', err));
+
       triggerConfetti();
       showToast('🎉 Reunião agendada com sucesso! Equipe notificada.');
     }
 
-    function deleteScheduledMeeting(meetingId) {
+    async function deleteScheduledMeeting(meetingId) {
       const db = getDB();
       db.teamMeetings = (db.teamMeetings || []).filter(m => m.id !== meetingId);
       saveDB(db, false);
       renderScheduledMeetingsList();
+
+      apiFetch('/team/meetings/' + meetingId, { method: 'DELETE' }).catch(() => {});
       showToast('Reunião cancelada com sucesso.');
     }
 
-    // Renderizar Lista de Reuniões no Card do Topo de Projetos
     function renderScheduledMeetingsList() {
       const container = document.getElementById('scheduledMeetingsContainer');
       if (!container) return;
@@ -15761,11 +15805,10 @@
       `;
     }
 
-    // Gerar Link Direto do Google Calendar
     function generateGoogleCalendarMeetingUrl(title, isoDateTime, agenda = '') {
       try {
         const start = new Date(isoDateTime);
-        const end = new Date(start.getTime() + 45 * 60 * 1000); // 45 min duração
+        const end = new Date(start.getTime() + 45 * 60 * 1000);
         const formatGCal = (d) => d.toISOString().replace(/-|:|.\d+/g, '');
         const dates = `${formatGCal(start)}/${formatGCal(end)}`;
         const details = encodeURIComponent(agenda ? `Pauta: ${agenda}\n\nLink da Chamada no Sinergia App.` : 'Reunião de alinhamento de equipe no Sinergia.');
@@ -15775,10 +15818,137 @@
       }
     }
 
-    // Inicialização ao carregar ou alternar para tela de projetos
+    // -------------------------------------------------------------------------
+    // D. POLLING DE SINCRONIZAÇÃO DE CHAMADA AO VIVO & REUNIÕES (TEMPO REAL)
+    // -------------------------------------------------------------------------
+    let liveSyncInterval = null;
+
+    function startLiveTeamSyncPolling() {
+      if (liveSyncInterval) clearInterval(liveSyncInterval);
+      liveSyncInterval = setInterval(pollTeamLiveSync, 3500);
+      pollTeamLiveSync();
+    }
+
+    async function pollTeamLiveSync() {
+      if (!isOnline) return;
+      const db = getDB();
+      const teamName = db.currentTeam || 'Professores';
+      const curUserName = (db.currentUser && db.currentUser.name) || '';
+
+      try {
+        // 1. Verificar se há chamada ao vivo no time
+        const callRes = await apiFetch('/team/call/status?team=' + encodeURIComponent(teamName));
+        if (callRes.ok) {
+          const callData = await callRes.json();
+          const livePill = document.getElementById('teamCallLivePill');
+          const btnCall = document.querySelector('#teamMeetingsCard button[onclick*="openCallLobby"]');
+
+          if (callData && callData.isLive && callData.call) {
+            const call = callData.call;
+            if (livePill) livePill.style.display = 'inline-block';
+            if (btnCall) {
+              btnCall.innerHTML = '<span>🟢 Entrar na Chamada</span>';
+              btnCall.style.background = '#059669';
+            }
+
+            // Se for outra pessoa que iniciou e ainda não fomos notificados dessa chamada
+            const callTime = String(call.startedAt);
+            if (lastKnownCallStartedAt !== callTime && call.callerName !== curUserName) {
+              lastKnownCallStartedAt = callTime;
+              showToast(`📞 Chamada de equipe ao vivo iniciada por ${call.callerName}!`);
+              triggerHaptic(30);
+
+              createNotification({
+                id: 'notif_live_' + Date.now(),
+                title: '📞 Chamada de Equipe Iniciada!',
+                message: `${call.callerName} iniciou uma chamada ao vivo no time "${teamName}". Toque para entrar agora!`,
+                type: 'meeting',
+                actionUrl: 'screen-project-planning'
+              });
+              updateNotificationBadges();
+            }
+
+            // Atualiza participantes na chamada se já estivermos dentro
+            if (isCurrentlyInCall && Array.isArray(call.participants)) {
+              const otherParticipants = call.participants.filter(p => p.name !== curUserName);
+              const peerNameEl = document.getElementById('webrtcPeerName');
+              if (peerNameEl) {
+                peerNameEl.innerText = otherParticipants.length > 0
+                  ? otherParticipants.map(p => p.name).join(', ')
+                  : 'Equipe Conectada';
+              }
+            }
+          } else {
+            if (livePill) livePill.style.display = 'none';
+            if (btnCall) {
+              btnCall.innerHTML = '<span>📞 Iniciar Chamada</span>';
+              btnCall.style.background = '#10B981';
+            }
+            if (isCurrentlyInCall && lastKnownCallStartedAt) {
+              // Chamada encerrada remotamente
+              endWebRtcCall();
+              showToast('📞 Chamada de equipe encerrada.');
+            }
+            lastKnownCallStartedAt = null;
+          }
+        }
+
+        // 2. Sincronizar Reuniões Agendadas da Equipe
+        const meetRes = await apiFetch('/team/meetings?team=' + encodeURIComponent(teamName));
+        if (meetRes.ok) {
+          const meetData = await meetRes.json();
+          if (meetData && Array.isArray(meetData.meetings)) {
+            const serverMeetings = meetData.meetings;
+            const currentCount = (db.teamMeetings || []).length;
+            if (JSON.stringify(serverMeetings) !== JSON.stringify(db.teamMeetings || [])) {
+              db.teamMeetings = serverMeetings;
+              saveDB(db, false);
+              renderScheduledMeetingsList();
+            }
+          }
+        }
+
+        // 3. Sincronizar Notificações Globais da Equipe
+        const notifRes = await apiFetch('/team/notifications?team=' + encodeURIComponent(teamName));
+        if (notifRes.ok) {
+          const notifData = await notifRes.json();
+          if (notifData && Array.isArray(notifData.notifications)) {
+            let addedNew = false;
+            db.notifications = db.notifications || [];
+            notifData.notifications.forEach(serverNotif => {
+              const exists = db.notifications.some(n => n.id === serverNotif.id);
+              if (!exists) {
+                db.notifications.unshift({
+                  id: serverNotif.id,
+                  title: serverNotif.title,
+                  message: serverNotif.message,
+                  type: serverNotif.type || 'meeting',
+                  date: serverNotif.createdAt,
+                  actionUrl: 'screen-project-planning'
+                });
+                addedNew = true;
+              }
+            });
+            if (addedNew) {
+              saveDB(db, false);
+              updateNotificationBadges();
+            }
+          }
+        }
+      } catch (err) {
+        // Falha graciosa se estiver offline
+      }
+    }
+
+    // Inicialização ao carregar
     window.addEventListener('DOMContentLoaded', () => {
       renderScheduledMeetingsList();
+      startLiveTeamSyncPolling();
     });
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      renderScheduledMeetingsList();
+      startLiveTeamSyncPolling();
+    }
 
     // 18. EXPORTAÇÃO EXECUTIVA EM PDF (US16)
     // -------------------------------------------------------------------------
