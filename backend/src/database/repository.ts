@@ -47,6 +47,9 @@ export class AppRepository {
   externalConditions: Map<string, ExternalCondition> = new Map();
   estimationAccuracyLogs: Map<string, EstimationAccuracyLog> = new Map();
   quickNotes: Map<string, QuickNote> = new Map();
+  teamMeetings: Map<string, any> = new Map();
+  activeTeamCalls: Map<string, any> = new Map();
+  teamNotifications: Array<any> = [];
 
   // Change log for delta sync
   changeLogs: Array<{
@@ -79,7 +82,7 @@ export class AppRepository {
       }
       const dbTasks = await prisma.task.findMany({ 
         where: { deletedAt: null },
-        include: { creator: true, assignee: true }
+        include: { assignee: true }
       });
       for (const t of dbTasks) {
         if (!this.tasks.has(t.id)) {
@@ -98,7 +101,7 @@ export class AppRepository {
             assigneeId: t.assigneeId,
             assigneeName: (t as any).assignee?.name || null,
             assigneeAvatar: (t as any).assignee?.avatarUrl || null,
-            createdById: t.createdById,
+            createdById: (t as any).createdById || null,
             creatorName: (t as any).creator?.name || null,
             creatorAvatar: (t as any).creator?.avatarUrl || null,
             creator: (t as any).creator ? { id: (t as any).creator.id, name: (t as any).creator.name, avatarUrl: (t as any).creator.avatarUrl } : null,
