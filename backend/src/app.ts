@@ -415,7 +415,44 @@ export function createApp() {
   app.post('/api/v1/team/call/join', (req, res) => {
     const { team, userName, userAvatar } = req.body;
     const call = repository.joinTeamCall(team, userName, userAvatar);
-    return res.json({ success: !!call, call });
+    return res.json({ success: !!call && !call.error, call });
+  });
+
+  app.post('/api/v1/team/call/leave', (req, res) => {
+    const { team, userName } = req.body;
+    const result = repository.leaveTeamCall(team, userName);
+    return res.json(result);
+  });
+
+  app.post('/api/v1/team/call/kick', (req, res) => {
+    const { team, targetName, requestedBy } = req.body;
+    const success = repository.kickParticipant(team, targetName, requestedBy);
+    return res.json({ success });
+  });
+
+  app.post('/api/v1/team/call/mute', (req, res) => {
+    const { team, targetName, requestedBy, isMuted } = req.body;
+    const success = repository.muteParticipant(team, targetName, requestedBy, isMuted);
+    return res.json({ success });
+  });
+
+  app.post('/api/v1/team/call/speaking', (req, res) => {
+    const { team, userName, isSpeaking } = req.body;
+    const success = repository.updateParticipantSpeaking(team, userName, isSpeaking);
+    return res.json({ success });
+  });
+
+  app.post('/api/v1/team/call/signal', (req, res) => {
+    const { team, signal } = req.body;
+    const success = repository.sendCallSignal(team, signal);
+    return res.json({ success });
+  });
+
+  app.get('/api/v1/team/call/signals', (req, res) => {
+    const team = (req.query.team as string) || '';
+    const forUser = (req.query.forUser as string) || '';
+    const signals = repository.getCallSignals(team, forUser);
+    return res.json({ success: true, signals });
   });
 
   app.post('/api/v1/team/call/end', (req, res) => {

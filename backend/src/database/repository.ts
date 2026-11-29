@@ -50,6 +50,7 @@ export class AppRepository {
   teamMeetings: Map<string, any> = new Map();
   activeTeamCalls: Map<string, any> = new Map();
   teamNotifications: Array<any> = [];
+  callSignals: Map<string, Array<{ from: string; to?: string; type: string; payload: any; timestamp: number }>> = new Map();
 
   // Change log for delta sync
   changeLogs: Array<{
@@ -1870,22 +1871,143 @@ export class AppRepository {
     const tLower = (team || 'Professores').trim().toLowerCase();
     const call = this.activeTeamCalls.get(tLower);
     if (!call) return null;
-    if (!call.participants.some((p: any) => p.name === userName)) {
-      call.participants.push({
+
+    if (call.kickedParticipants && call.kickedParticipants.includes(userName)) {
+      return { kicked: true, error: 'Você foi removido desta chamada.' };
+    }
+
+    let participant = call.participants.find((p: any) => p.name === userName);
+    if (!participant) {
+      participant = {
         name: userName,
         avatar: userAvatar || '',
+        isMuted: false,
+        isSpeaking: false,
         joinedAt: new Date()
-      });
+      };
+      call.participants.push(participant);
+    } else {
+      if (userAvatar) participant.avatar = userAvatar;
     }
     return call;
+  }
+
+  leaveTeamCall(team: string, userName: string): any {
+    const tLower = (team || 'Professores').trim().toLowerCase();
+    const call = this.activeTeamCalls.get(tLower);
+    if (!call) return { isLive: false, remaining: 0 };
+
+    call.participants = call.participants.filter((p: any) => p.name !== userName);
+
+    if (call.participants.length === 0) {
+      this.activeTeamCalls.delete(tLower);
+      this.callSignals.delete(tLower);
+      return { isLive: false, remaining: 0 };
+    }
+
+    return { isLive: true, remaining: call.participants.length, call };
+  }
+
+  kickParticipant(team: string, targetName: string, requestedBy: string): boolean {
+    const tLower = (team || 'Professores').trim().toLowerCase();
+    const call = this.activeTeamCalls.get(tLower);
+    if (!call) return false;
+
+    call.kickedParticipants = call.kickedParticipants || [];
+    if (!call.kickedParticipants.includes(targetName)) {
+      call.kickedParticipants.push(targetName);
+    }
+
+    call.participants = call.participants.filter((p: any) => p.name !== targetName);
+
+    this.teamNotifications.unshift({
+      id: 'notif-kick-' + Date.now(),
+      team: call.team,
+      title: '🚷 Participante Removido',
+      message: `${targetName} foi removido da chamada por ${requestedBy || 'um administrador'}.`,
+      type: 'meeting',
+      createdAt: new Date()
+    });
+
+    if (call.participants.length === 0) {
+      this.activeTeamCalls.delete(tLower);
+      this.callSignals.delete(tLower);
+    }
+    return true;
+  }
+
+  muteParticipant(team: string, targetName: string, requestedBy: string, isMuted: boolean): boolean {
+    const tLower = (team || 'Professores').trim().toLowerCase();
+    const call = this.activeTeamCalls.get(tLower);
+    if (!call) return false;
+
+    const participant = call.participants.find((p: any) => p.name === targetName);
+    if (participant) {
+      participant.isMuted = !!isMuted;
+      return true;
+    }
+    return false;
+  }
+
+  updateParticipantSpeaking(team: string, userName: string, isSpeaking: boolean): boolean {
+    const tLower = (team || 'Professores').trim().toLowerCase();
+    const call = this.activeTeamCalls.get(tLower);
+    if (!call) return false;
+
+    const participant = call.participants.find((p: any) => p.name === userName);
+    if (participant) {
+      participant.isSpeaking = !!isSpeaking;
+      return true;
+    }
+    return false;
+  }
+
+  sendCallSignal(team: string, signal: { from: string; to?: string; type: string; payload: any }): boolean {
+    const tLower = (team || 'Professores').trim().toLowerCase();
+    if (!this.callSignals.has(tLower)) {
+      this.callSignals.set(tLower, []);
+    }
+    const list = this.callSignals.get(tLower)!;
+    list.push({
+      ...signal,
+      timestamp: Date.now()
+    });
+    if (list.length > 100) {
+      list.splice(0, list.length - 100);
+    }
+    return true;
+  }
+
+  getCallSignals(team: string, forUser: string): any[] {
+    const tLower = (team || 'Professores').trim().toLowerCase();
+    const list = this.callSignals.get(tLower);
+    if (!list || list.length === 0) return [];
+
+    const matching: any[] = [];
+    const remaining: any[] = [];
+    const now = Date.now();
+
+    for (const s of list) {
+      if (now - s.timestamp > 45000) continue;
+      if (s.from !== forUser && (!s.to || s.to === forUser)) {
+        matching.push(s);
+      } else {
+        remaining.push(s);
+      }
+    }
+
+    this.callSignals.set(tLower, remaining);
+    return matching;
   }
 
   endTeamCall(team?: string): boolean {
     if (!team) {
       this.activeTeamCalls.clear();
+      this.callSignals.clear();
       return true;
     }
     const tLower = team.trim().toLowerCase();
+    this.callSignals.delete(tLower);
     return this.activeTeamCalls.delete(tLower);
   }
 
