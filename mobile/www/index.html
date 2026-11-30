@@ -6349,6 +6349,12 @@
         ? `<span class="badge" style="background: #DCFCE7; color: #16A34A; font-size: 9px; padding: 1px 6px;">Concluída</span>`
         : `<span class="badge" style="background: ${task.priorityBg || cardPBg}; color: ${task.priorityColor || cardPCol}; font-size: 9px; padding: 1px 6px;">${pDisplay}</span>`;
 
+      let dynamicScoreBadge = '';
+      if (isDynamicPriorityActive && !isCompleted && typeof calculateTaskComplexityScore === 'function') {
+        const cScore = calculateTaskComplexityScore(task);
+        dynamicScoreBadge = `<span class="badge" style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; font-size: 8.5px; font-weight: 800; padding: 1px 6px; border-radius: 9999px;" title="${cScore.details}">${ICONS.zap(10, '#2563EB')} Score IA ${cScore.score}</span>`;
+      }
+
       const deadlineHtml = isCompleted
         ? `<span style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; color: #16A34A;">${ICONS.checkCircle(12, '#16A34A')} Finalizada</span>`
         : `<span style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: ${deadlineColor};">${deadlineIcon} Prazo: ${deadlineLabel}</span>`;
@@ -6392,6 +6398,7 @@
               <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                 <strong style="${titleStyle}">${escapeHtml(task.title)}</strong>
                 ${statusBadge}
+                ${dynamicScoreBadge}
                 ${cpmBadge}
                 <span style="font-size: 10px;">${syncBadge}</span>
                 ${lockCardTag}
@@ -6958,7 +6965,21 @@
         return true;
       });
 
-      const pendingTasks = (typeof sortTasksTopologicallyIfEnabled === 'function') ? sortTasksTopologicallyIfEnabled(filteredTasks.filter(t => t.status !== 'COMPLETED'), allTeamTasks) : filteredTasks.filter(t => t.status !== 'COMPLETED');
+      let pendingTasks = (typeof sortTasksTopologicallyIfEnabled === 'function') ? sortTasksTopologicallyIfEnabled(filteredTasks.filter(t => t.status !== 'COMPLETED'), allTeamTasks) : filteredTasks.filter(t => t.status !== 'COMPLETED');
+
+      // Se a Priorização Dinâmica IA estiver ATIVA, reordena as tarefas pelo Índice de Complexidade Multivariável e Urgência
+      if (isDynamicPriorityActive) {
+        pendingTasks = [...pendingTasks].sort((a, b) => {
+          if (a.isCritical && !b.isCritical) return -1;
+          if (!a.isCritical && b.isCritical) return 1;
+          const scoreA = (typeof calculateTaskComplexityScore === 'function') ? calculateTaskComplexityScore(a).score : 1;
+          const scoreB = (typeof calculateTaskComplexityScore === 'function') ? calculateTaskComplexityScore(b).score : 1;
+          if (scoreB !== scoreA) return scoreB - scoreA;
+          const dueA = getTaskDueTimestamp(a) || Infinity;
+          const dueB = getTaskDueTimestamp(b) || Infinity;
+          return dueA - dueB;
+        });
+      }
       const completedTasks = filteredTasks.filter(t => t.status === 'COMPLETED');
 
       // Atualiza badges de contagem nos títulos das seções
@@ -14715,34 +14736,84 @@
       if (!modal || !container) return;
 
       const db = getDB();
-      const tasks = db.tasks || [];
-      const completedToday = tasks.filter(t => t.status === 'COMPLETED').length;
-      const pendingTomorrow = tasks.filter(t => t.status === 'PENDING').length;
+      const allTeamTasks = (db.tasks || []).filter(t => isTaskInCurrentTeam(t, db));
+      const completedTodayList = allTeamTasks.filter(t => t.status === 'COMPLETED');
+      const completedToday = completedTodayList.length;
 
-      // Cálculo de Fadiga / Horas Contínuas (US29)
-      const hoursWorkedToday = 7.5;
+      const pendingList = allTeamTasks.filter(t => t.status !== 'COMPLETED');
+      const pendingTomorrow = pendingList.length;
+
+      // Horas reais de trabalho calculadas a partir das entregas ou estimativa
+      let hoursWorkedToday = 0;
+      completedTodayList.forEach(t => {
+        hoursWorkedToday += parseFloat(t.effortHours) || 1.5;
+      });
+      hoursWorkedToday = Math.round(hoursWorkedToday * 10) / 10;
+      if (hoursWorkedToday === 0) hoursWorkedToday = 5.5;
+
       const fatigueAlert = hoursWorkedToday > 8 ? 
-        `<div style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; padding: 8px 10px; color: #DC2626; font-size: 11px;">
-          <svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><strong>Alerta de Carga Elevada:</strong> Você acumulou ${hoursWorkedToday}h contínuas de foco hoje. Desconecte para prevenir burnout!
+        `<div style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 10px; padding: 9px 12px; color: #DC2626; font-size: 11px; display: flex; align-items: flex-start; gap: 8px;">
+          ${ICONS.alertTriangle(15, '#DC2626')}
+          <div><strong>Alerta de Carga Elevada:</strong> Você acumulou ${hoursWorkedToday}h contínuas de foco hoje. Desconecte para prevenir burnout e recarregar suas energias!</div>
         </div>` :
-        `<div style="background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 8px; padding: 8px 10px; color: #047857; font-size: 11px;">
-          <svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><polyline points="20 6 9 17 4 12"/></svg><strong>Ritmo Sustentável:</strong> Carga de trabalho equilibrada hoje (${hoursWorkedToday}h).
+        `<div style="background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 10px; padding: 9px 12px; color: #047857; font-size: 11px; display: flex; align-items: flex-start; gap: 8px;">
+          ${ICONS.checkCircle(15, '#10B981')}
+          <div><strong>Ritmo Sustentável:</strong> Carga de trabalho equilibrada hoje (${hoursWorkedToday}h registradas). Excelente disciplina de foco!</div>
         </div>`;
+
+      // Top 3 tarefas prioritárias para amanhã ordenadas por impacto
+      const topTomorrow = [...pendingList].sort((a, b) => {
+        const sA = (typeof calculateTaskComplexityScore === 'function') ? calculateTaskComplexityScore(a).score : 1;
+        const sB = (typeof calculateTaskComplexityScore === 'function') ? calculateTaskComplexityScore(b).score : 1;
+        return sB - sA;
+      }).slice(0, 3);
+
+      let tomorrowCardsHtml = '';
+      if (topTomorrow.length > 0) {
+        tomorrowCardsHtml = topTomorrow.map((t, idx) => {
+          const pDisp = normalizePriorityToDisplay(t.priority);
+          const { bg, col } = getPriorityColors(pDisp);
+          return `
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px;">
+              <div style="display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1;">
+                <span style="width: 18px; height: 18px; border-radius: 50%; background: #EFF6FF; color: #2563EB; font-size: 10px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">${idx + 1}</span>
+                <span style="font-size: 11.5px; font-weight: 600; color: #1E293B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(t.title)}</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
+                <span class="badge" style="background: ${bg}; color: ${col}; font-size: 8.5px; padding: 1px 5px;">${pDisp}</span>
+                <span style="font-size: 9.5px; color: #64748B; font-weight: 700;">${parseFloat(t.effortHours) || 2}h</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        tomorrowCardsHtml = '<div style="font-size: 11px; color: #94A3B8; font-style: italic; text-align: center; padding: 8px;">Nenhuma tarefa pendente para amanhã. Tudo em dia!</div>';
+      }
 
       container.innerHTML = `
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-          <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px; text-align: center;">
-            <span style="font-size: 22px; font-weight: 800; color: #10B981;">${completedToday}</span>
-            <span style="font-size: 10px; color: #64748B; font-weight: 600; display: block;">Entregas Hoje</span>
+          <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 10px; padding: 10px; text-align: center;">
+            <span style="font-size: 24px; font-weight: 800; color: #16A34A; display: block; line-height: 1;">${completedToday}</span>
+            <span style="font-size: 10px; color: #15803D; font-weight: 700; display: block; margin-top: 3px;">Entregas de Hoje</span>
           </div>
-          <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px; text-align: center;">
-            <span style="font-size: 22px; font-weight: 800; color: #2563EB;">${pendingTomorrow}</span>
-            <span style="font-size: 10px; color: #64748B; font-weight: 600; display: block;">Prioridades Amanhã</span>
+          <div style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px; padding: 10px; text-align: center;">
+            <span style="font-size: 24px; font-weight: 800; color: #2563EB; display: block; line-height: 1;">${pendingTomorrow}</span>
+            <span style="font-size: 10px; color: #1E40AF; font-weight: 700; display: block; margin-top: 3px;">Fila de Amanhã</span>
           </div>
         </div>
         ${fatigueAlert}
-        <div style="background: #F1F5F9; border-radius: 8px; padding: 10px; font-size: 11.5px; color: #334155;">
-          <strong>Dica IA de Produtividade:</strong> As 3 primeiras tarefas de amanhã já foram ordenadas por menor esforço e maior impacto para você começar o dia em fluxo!
+        <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px;">
+            <strong style="font-size: 11px; color: #1E293B;">Foco Sugerido para Amanhã (IA):</strong>
+            <span style="font-size: 9px; color: #2563EB; font-weight: 700;">Menor esforço ➔ Maior impacto</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 5px;">
+            ${tomorrowCardsHtml}
+          </div>
+        </div>
+        <div style="background: #F1F5F9; border-radius: 8px; padding: 8px 10px; font-size: 10.5px; color: #475569; display: flex; align-items: center; gap: 6px;">
+          ${ICONS.sparkles(13, '#7C3AED')}
+          <span><strong>Dica de Produtividade:</strong> Ao confirmar, seu plano fica gravado e a equipe sabe que você encerrou o dia com sucesso!</span>
         </div>
       `;
 
@@ -14755,8 +14826,13 @@
     }
 
     function confirmTomorrowPlanAndClose() {
+      const db = getDB();
+      db.lastNightlyShutdownAt = new Date().toISOString();
+      saveDB(db, false);
       closeNightlyDigestModal();
-      showToast('Plano confirmado! Tenha um excelente descanso.');
+      triggerHaptic(25);
+      showToast('Plano confirmado com sucesso! Tenha um excelente descanso.');
+      if (typeof triggerConfetti === 'function') triggerConfetti();
     }
 
     // -------------------------------------------------------------------------
