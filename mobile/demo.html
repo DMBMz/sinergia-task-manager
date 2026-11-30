@@ -4196,6 +4196,11 @@
       if (!options.headers) options.headers = {};
       if (typeof options.headers === 'object' && !Array.isArray(options.headers)) {
         options.headers['Bypass-Tunnel-Reminder'] = 'true';
+        if (options.body && typeof options.body === 'string' && !options.headers['Content-Type']) {
+          if (options.body.startsWith('{') || options.body.startsWith('[')) {
+            options.headers['Content-Type'] = 'application/json';
+          }
+        }
       }
 
       const fullUrl = endpoint.startsWith('http') ? endpoint : `${apiBaseUrl}${endpoint}`;
@@ -15478,16 +15483,16 @@
           list.innerHTML = myTasks.map(t => {
             const dueDateFormatted = t.dueDate ? t.dueDate.split('-').reverse().slice(0, 2).join('/') : 'Sem prazo';
             return `
-              <div style="display: flex; align-items: center; justify-content: space-between; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 6px 10px; gap: 8px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 8px 10px; gap: 8px;">
                 <div style="flex: 1; min-width: 0;">
-                  <strong style="font-size: 11px; color: #0F172A; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(t.title)}</strong>
-                  <div style="display: flex; gap: 6px; font-size: 9.5px; color: #64748B; margin-top: 1px;">
+                  <strong style="font-size: 11.5px; color: #0F172A; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(t.title)}</strong>
+                  <div style="display: flex; gap: 6px; font-size: 10px; color: #64748B; margin-top: 2px;">
                     <span>📅 ${escapeHtml(t.dueDate || 'Sem prazo')}</span>
                     <span>• ${escapeHtml(t.priority || 'Média')}</span>
                   </div>
                 </div>
-                <button type="button" onclick="openTaskInGoogleCalendar('${t.id}')" style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; border-radius: 6px; padding: 4px 8px; font-size: 10px; font-weight: 700; cursor: pointer;" title="Adicionar ao Google Agenda">
-                  📅
+                <button type="button" onclick="openTaskInGoogleCalendar('${t.id}')" style="background: #1D4ED8; color: #FFFFFF; border: none; border-radius: 6px; padding: 6px 10px; font-size: 10px; font-weight: 700; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;" title="Adicionar ao Google Agenda">
+                  <span>📅 Adicionar à Agenda</span>
                 </button>
               </div>
             `;
@@ -15644,6 +15649,14 @@
       }
 
       renderMyAssignedTasksCalendarSection();
+
+      // Auto expande a lista de entregas para que o usuário veja imediatamente suas tarefas e os botões do Google Agenda
+      const myTasksList = document.getElementById('myAssignedTasksCalList');
+      const myTasksToggleLabel = document.getElementById('btnToggleMyTasksListLabel');
+      if (myTasksList) {
+        myTasksList.style.display = 'flex';
+        if (myTasksToggleLabel) myTasksToggleLabel.textContent = 'Ocultar Entregas ▴';
+      }
 
       const list = document.getElementById('linkedCommitsList');
       if (list) {
