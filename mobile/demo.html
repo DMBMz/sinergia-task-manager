@@ -15310,25 +15310,86 @@
       }
     }
 
-    // D. Gerar URL do Google Calendar para Tarefa Individual
+    // D. Helper para obter a data e hora oficial de entrega de uma tarefa
+    function getTaskCalendarDateTime(task) {
+      if (!task) {
+        const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
+        d.setHours(9, 0, 0, 0);
+        return d;
+      }
+
+      // 1. Tenta dueDateIso primeiro
+      if (task.dueDateIso) {
+        const parsed = parseLocalIsoDate(task.dueDateIso);
+        if (parsed && !isNaN(parsed.getTime())) return parsed;
+      }
+
+      const str = String(task.dueDate || '').trim();
+      const today = new Date();
+
+      if (!str) {
+        const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
+        d.setHours(9, 0, 0, 0);
+        return d;
+      }
+
+      // 2. Tenta parseLocalIsoDate
+      const parsedDirect = parseLocalIsoDate(str);
+      if (parsedDirect && !isNaN(parsedDirect.getTime())) return parsedDirect;
+
+      // 3. Hoje / Amanhã
+      if (str.includes('Hoje')) {
+        const matchHour = str.match(/(\d{1,2}):(\d{2})/);
+        const h = matchHour ? parseInt(matchHour[1], 10) : 18;
+        const m = matchHour ? parseInt(matchHour[2], 10) : 0;
+        return new Date(today.getFullYear(), today.getMonth(), today.getDate(), h, m, 0);
+      }
+      if (str.includes('Amanh')) {
+        const matchHour = str.match(/(\d{1,2}):(\d{2})/);
+        const h = matchHour ? parseInt(matchHour[1], 10) : 18;
+        const m = matchHour ? parseInt(matchHour[2], 10) : 0;
+        return new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1, h, m, 0);
+      }
+
+      // 4. Formato em Português: "1 de Dez às 23:59", "5 de Dez", "15 de Novembro"
+      const monthsPt = { jan: 0, fev: 1, mar: 2, abr: 3, mai: 4, jun: 5, jul: 6, ago: 7, set: 8, out: 9, nov: 10, dez: 11 };
+      const ptMatch = str.match(/(\d{1,2})\s+de\s+([a-zA-Zç]+)(?:\s+(?:de\s+)?(\d{4}))?(?:\s+(?:às|as)\s+(\d{1,2}):(\d{2}))?/i);
+      if (ptMatch) {
+        const day = parseInt(ptMatch[1], 10);
+        const monthPrefix = ptMatch[2].toLowerCase().substring(0, 3);
+        const month = monthsPt[monthPrefix] !== undefined ? monthsPt[monthPrefix] : today.getMonth();
+        const year = ptMatch[3] ? parseInt(ptMatch[3], 10) : today.getFullYear();
+        const hour = ptMatch[4] ? parseInt(ptMatch[4], 10) : 18;
+        const min = ptMatch[5] ? parseInt(ptMatch[5], 10) : 0;
+        const dt = new Date(year, month, day, hour, min, 0);
+        if (!isNaN(dt.getTime())) return dt;
+      }
+
+      // 5. Formato DD/MM ou DD/MM/YYYY
+      const slashMatch = str.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?:\s+(\d{1,2}):(\d{2}))?/);
+      if (slashMatch) {
+        const day = parseInt(slashMatch[1], 10);
+        const month = parseInt(slashMatch[2], 10) - 1;
+        let year = slashMatch[3] ? parseInt(slashMatch[3], 10) : today.getFullYear();
+        if (year < 100) year += 2000;
+        const hour = slashMatch[4] ? parseInt(slashMatch[4], 10) : 18;
+        const min = slashMatch[5] ? parseInt(slashMatch[5], 10) : 0;
+        const dt = new Date(year, month, day, hour, min, 0);
+        if (!isNaN(dt.getTime())) return dt;
+      }
+
+      // 6. Fallback final
+      const fallback = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      fallback.setHours(9, 0, 0, 0);
+      return fallback;
+    }
+
+    // E. Gerar URL do Google Calendar para Tarefa Individual
     function generateGoogleCalendarTaskUrl(task) {
       if (!task) return '#';
       try {
-        let start, end;
-        if (task.dueDate) {
-          if (task.dueDate.length === 10) {
-            start = new Date(`${task.dueDate}T09:00:00`);
-            end = new Date(`${task.dueDate}T10:00:00`);
-          } else {
-            start = new Date(task.dueDate);
-            end = new Date(start.getTime() + 60 * 60 * 1000);
-          }
-        }
-        if (!start || isNaN(start.getTime())) {
-          start = new Date(Date.now() + 24 * 60 * 60 * 1000);
-          start.setHours(9, 0, 0, 0);
-          end = new Date(start.getTime() + 60 * 60 * 1000);
-        }
+        const start = getTaskCalendarDateTime(task);
+        const end = new Date(start.getTime() + 60 * 60 * 1000);
         const formatGCal = (d) => d.toISOString().replace(/-|:|\.\d+/g, '');
         const dates = `${formatGCal(start)}/${formatGCal(end)}`;
         const details = encodeURIComponent(`Prazo da Tarefa: ${task.title}\n\nResponsável: ${task.assignee || 'Equipe'}\nPrioridade: ${task.priority || 'Média'}\nStatus: ${task.status || 'PENDING'}\n\nGerenciado pelo Sinergia Task Manager.`);
@@ -15338,7 +15399,7 @@
       }
     }
 
-    // E. Abrir Tarefa Específica no Google Calendar
+    // F. Abrir Tarefa Específica no Google Calendar
     function openTaskInGoogleCalendar(taskId) {
       const db = getDB();
       const task = (db.tasks || []).find(t => t.id === taskId);
@@ -15355,7 +15416,7 @@
       }
     }
 
-    // F. Obter todas as tarefas ativas atribuídas ao usuário logado
+    // G. Obter todas as tarefas ativas atribuídas ao usuário logado
     function getMyAssignedTasks() {
       const db = getDB();
       const user = db.currentUser;
@@ -15372,7 +15433,7 @@
       });
     }
 
-    // G. Sincronizar Tarefa Atual Aberta no Modal
+    // H. Sincronizar Tarefa Atual Aberta no Modal
     function handleSyncCurrentTaskToCalendar() {
       if (!activeCalendarTaskId) {
         showToast('⚠️ Nenhuma tarefa selecionada no momento.');
@@ -15381,7 +15442,7 @@
       openTaskInGoogleCalendar(activeCalendarTaskId);
     }
 
-    // H. Alternar exibição da lista de tarefas atribuídas no modal da agenda
+    // I. Alternar exibição da lista de tarefas atribuídas no modal da agenda
     function toggleMyAssignedTasksCalendarList() {
       const list = document.getElementById('myAssignedTasksCalList');
       const label = document.getElementById('btnToggleMyTasksListLabel');
@@ -15396,7 +15457,7 @@
       }
     }
 
-    // I. Renderizar seção de tarefas atribuídas no modal
+    // J. Renderizar seção de tarefas atribuídas no modal
     function renderMyAssignedTasksCalendarSection() {
       const myTasks = getMyAssignedTasks();
       const badge = document.getElementById('calMyTasksCountBadge');
@@ -15421,7 +15482,7 @@
                 <div style="flex: 1; min-width: 0;">
                   <strong style="font-size: 11px; color: #0F172A; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(t.title)}</strong>
                   <div style="display: flex; gap: 6px; font-size: 9.5px; color: #64748B; margin-top: 1px;">
-                    <span>📅 ${dueDateFormatted}</span>
+                    <span>📅 ${escapeHtml(t.dueDate || 'Sem prazo')}</span>
                     <span>• ${escapeHtml(t.priority || 'Média')}</span>
                   </div>
                 </div>
@@ -15435,82 +15496,106 @@
       }
     }
 
-    // J. Exportar TODAS as Tarefas Atribuídas via Arquivo Padrão RFC 5545 (.ics)
-    function handleExportMyTasksIcs() {
-      const myTasks = getMyAssignedTasks();
-      if (myTasks.length === 0) {
-        showToast('ℹ️ Nenhuma tarefa pendente atribuída para exportar.');
-        return;
-      }
-
-      const formatIcsDate = (date) => {
-        return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-      };
-
-      const nowStr = formatIcsDate(new Date());
-
-      let icsContent = [
-        'BEGIN:VCALENDAR',
-        'VERSION:2.0',
-        'PRODID:-//Sinergia Task Manager//Minhas Tarefas//PT-BR',
-        'CALSCALE:GREGORIAN',
-        'METHOD:PUBLISH',
-        'X-WR-CALNAME:Sinergia - Minhas Tarefas',
-        'X-WR-TIMEZONE:America/Sao_Paulo'
-      ];
-
-      myTasks.forEach(task => {
-        let startDate, endDate;
-        if (task.dueDate && task.dueDate.length >= 10) {
-          const parts = task.dueDate.substring(0, 10).split('-');
-          startDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]), 9, 0, 0);
-          endDate = new Date(startDate.getTime() + 60 * 60 * 1000);
-        } else {
-          startDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
-          startDate.setHours(9, 0, 0, 0);
-          endDate = new Date(startDate.getTime() + 60 * 60 * 1000);
+    // K. Exportar TODAS as Tarefas Atribuídas via Arquivo Padrão RFC 5545 (.ics)
+    async function handleExportMyTasksIcs() {
+      try {
+        const myTasks = getMyAssignedTasks();
+        if (myTasks.length === 0) {
+          showToast('ℹ️ Nenhuma tarefa pendente atribuída para exportar.');
+          return;
         }
 
-        const cleanSummary = (task.title || 'Tarefa Sinergia').replace(/[,;\n]/g, ' ');
-        const cleanDesc = `Responsável: ${task.assignee || 'Membro'}\\nPrioridade: ${task.priority || 'Normal'}\\nStatus: ${task.status || 'PENDING'}\\n\\nGerado pelo Sinergia Task Manager.`.replace(/\r?\n/g, '\\n');
+        const formatIcsDate = (date) => {
+          if (!date || isNaN(date.getTime())) date = new Date();
+          return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+        };
 
-        icsContent.push('BEGIN:VEVENT');
-        icsContent.push(`UID:sinergia-task-${task.id || Math.random().toString(36).substring(2)}@sinergia.app`);
-        icsContent.push(`DTSTAMP:${nowStr}`);
-        icsContent.push(`DTSTART:${formatIcsDate(startDate)}`);
-        icsContent.push(`DTEND:${formatIcsDate(endDate)}`);
-        icsContent.push(`SUMMARY:${cleanSummary}`);
-        icsContent.push(`DESCRIPTION:${cleanDesc}`);
-        icsContent.push('STATUS:CONFIRMED');
-        // Alarme 24h antes
-        icsContent.push('BEGIN:VALARM');
-        icsContent.push('TRIGGER:-P1D');
-        icsContent.push('ACTION:DISPLAY');
-        icsContent.push(`DESCRIPTION:Lembrete de Entrega Sinergia: ${cleanSummary}`);
-        icsContent.push('END:VALARM');
-        // Alarme 1h antes
-        icsContent.push('BEGIN:VALARM');
-        icsContent.push('TRIGGER:-PT1H');
-        icsContent.push('ACTION:DISPLAY');
-        icsContent.push(`DESCRIPTION:Prazo iminente Sinergia: ${cleanSummary}`);
-        icsContent.push('END:VALARM');
-        icsContent.push('END:VEVENT');
-      });
+        const nowStr = formatIcsDate(new Date());
 
-      icsContent.push('END:VCALENDAR');
+        let icsContent = [
+          'BEGIN:VCALENDAR',
+          'VERSION:2.0',
+          'PRODID:-//Sinergia Task Manager//Minhas Tarefas//PT-BR',
+          'CALSCALE:GREGORIAN',
+          'METHOD:PUBLISH',
+          'X-WR-CALNAME:Sinergia - Minhas Tarefas',
+          'X-WR-TIMEZONE:America/Sao_Paulo'
+        ];
 
-      const icsString = icsContent.join('\r\n');
-      const blob = new Blob([icsString], { type: 'text/calendar;charset=utf-8;' });
-      const filename = `sinergia-minhas-tarefas-${new Date().toISOString().slice(0, 10)}.ics`;
+        myTasks.forEach(task => {
+          const startDate = getTaskCalendarDateTime(task);
+          const endDate = new Date(startDate.getTime() + 60 * 60 * 1000);
 
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.setAttribute('download', filename);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+          const cleanSummary = (task.title || 'Tarefa Sinergia').replace(/[,;\n]/g, ' ');
+          const cleanDesc = `Responsável: ${task.assignee || 'Membro'}\\nPrioridade: ${task.priority || 'Normal'}\\nStatus: ${task.status || 'PENDING'}\\n\\nGerado pelo Sinergia Task Manager.`.replace(/\r?\n/g, '\\n');
 
-      showToast(`📥 Arquivo "${filename}" gerado com ${myTasks.length} tarefas! Abra-o para importar na sua agenda.`);
+          icsContent.push('BEGIN:VEVENT');
+          icsContent.push(`UID:sinergia-task-${task.id || Math.random().toString(36).substring(2)}@sinergia.app`);
+          icsContent.push(`DTSTAMP:${nowStr}`);
+          icsContent.push(`DTSTART:${formatIcsDate(startDate)}`);
+          icsContent.push(`DTEND:${formatIcsDate(endDate)}`);
+          icsContent.push(`SUMMARY:${cleanSummary}`);
+          icsContent.push(`DESCRIPTION:${cleanDesc}`);
+          icsContent.push('STATUS:CONFIRMED');
+          // Alarme 24h antes
+          icsContent.push('BEGIN:VALARM');
+          icsContent.push('TRIGGER:-P1D');
+          icsContent.push('ACTION:DISPLAY');
+          icsContent.push(`DESCRIPTION:Lembrete de Entrega Sinergia: ${cleanSummary}`);
+          icsContent.push('END:VALARM');
+          // Alarme 1h antes
+          icsContent.push('BEGIN:VALARM');
+          icsContent.push('TRIGGER:-PT1H');
+          icsContent.push('ACTION:DISPLAY');
+          icsContent.push(`DESCRIPTION:Prazo iminente Sinergia: ${cleanSummary}`);
+          icsContent.push('END:VALARM');
+          icsContent.push('END:VEVENT');
+        });
+
+        icsContent.push('END:VCALENDAR');
+
+        const icsString = icsContent.join('\r\n');
+        const filename = `sinergia-minhas-tarefas-${new Date().toISOString().slice(0, 10)}.ics`;
+
+        // 1. Tentar Compartilhamento Nativo no Android (abre seletor do sistema com Google Agenda, Drive, etc.)
+        let sharedNatively = false;
+        if (navigator.share) {
+          try {
+            const file = new File([icsString], filename, { type: 'text/calendar' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                title: 'Minhas Tarefas Sinergia (.ics)',
+                text: `${myTasks.length} tarefas atribuídas no Sinergia para sua agenda.`,
+                files: [file]
+              });
+              sharedNatively = true;
+            }
+          } catch (shareErr) {
+            console.log('[Share error or canceled]', shareErr);
+          }
+        }
+
+        // 2. Fallback de Download padrão
+        if (!sharedNatively) {
+          try {
+            const blob = new Blob([icsString], { type: 'text/calendar;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
+            setTimeout(() => document.body.removeChild(link), 300);
+          } catch (e) {
+            const dataUri = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(icsString);
+            window.open(dataUri, '_system');
+          }
+        }
+
+        showToast(`📅 ${myTasks.length} tarefas exportadas para "${filename}"!`);
+      } catch (err) {
+        console.error('[Export Tasks Error]', err);
+        showToast('⚠️ Erro ao exportar tarefas: ' + err.message);
+      }
     }
 
     // K. Abrir Modal de Integração Google Agenda & Git
