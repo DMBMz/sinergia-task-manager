@@ -2,9 +2,10 @@
 $ErrorActionPreference = "Stop"
 
 $tempRoot = [System.IO.Path]::GetTempPath()
-$work = Join-Path $tempRoot "sinergia_build_inplace"
+$work = Join-Path $tempRoot "sinergia_apk_build"
 $projectRoot = if ($PSScriptRoot) { (Resolve-Path "$PSScriptRoot\..").Path } else { Get-Location }
 $signerJar = "$env:USERPROFILE\uber-apk-signer.jar"
+$apktoolJar = "$env:USERPROFILE\apktool.jar"
 $adbExe = "$env:USERPROFILE\platform-tools\adb.exe"
 $foundJre = Get-ChildItem -Path $env:USERPROFILE -Filter "java.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
 $javaExe = if (Get-Command java -ErrorAction SilentlyContinue) { "java" } elseif ($foundJre) { $foundJre.FullName } else { "java" }
@@ -13,6 +14,12 @@ if (-not (Test-Path $signerJar)) {
     Write-Host ">>> Downloading uber-apk-signer.jar..."
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     Invoke-WebRequest -Uri "https://github.com/patrickfav/uber-apk-signer/releases/download/v1.3.0/uber-apk-signer-1.3.0.jar" -OutFile $signerJar -UseBasicParsing
+}
+
+if (-not (Test-Path $apktoolJar)) {
+    Write-Host ">>> Downloading apktool.jar..."
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    Invoke-WebRequest -Uri "https://bitbucket.org/iBotPeaches/apktool/downloads/apktool_2.9.3.jar" -OutFile $apktoolJar -UseBasicParsing
 }
 
 if (-not (Test-Path $adbExe)) {
@@ -30,57 +37,43 @@ if (Test-Path $work) {
 New-Item -ItemType Directory -Path $work -Force | Out-Null
 
 $baseApk = Join-Path $projectRoot "mobile\www\sinergia.apk"
-$targetApk = Join-Path $work "sinergia-target.apk"
+$decodeDir = Join-Path $work "decoded"
 
-# Ensure we have clean base apk if needed
-Write-Host ">>> Preparing base APK copy..."
-Copy-Item $baseApk $targetApk -Force
+Write-Host ">>> Decompiling base APK with apktool -s (preserving raw DEX byte-for-byte)..."
+& $javaExe -jar $apktoolJar d -s $baseApk -o $decodeDir -f
 
-Add-Type -AssemblyName System.IO.Compression
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-
-Write-Host ">>> Updating index.html in-place inside APK (preserving uncompressed resources.arsc)..."
-$zip = [System.IO.Compression.ZipFile]::Open($targetApk, [System.IO.Compression.ZipArchiveMode]::Update)
-
-# 1. Remove old signatures
-$entriesToDelete = @($zip.Entries | Where-Object { $_.FullName -like "META-INF/*" })
-foreach ($e in $entriesToDelete) {
-    $e.Delete()
+$manifestPath = Join-Path $decodeDir "AndroidManifest.xml"
+if (Test-Path $manifestPath) {
+    Write-Host ">>> Inserindo permissao RECORD_AUDIO e MODIFY_AUDIO_SETTINGS no AndroidManifest..."
+    $manifestXml = [IO.File]::ReadAllText($manifestPath, [System.Text.Encoding]::UTF8)
+    if ($manifestXml -notmatch "android.permission.RECORD_AUDIO") {
+        $manifestXml = $manifestXml -replace '(<uses-permission android:name="android.permission.CAMERA"/>)', "`$1`r`n    <uses-permission android:name=`"android.permission.RECORD_AUDIO`"/>`r`n    <uses-permission android:name=`"android.permission.MODIFY_AUDIO_SETTINGS`"/>"
+        [IO.File]::WriteAllText($manifestPath, $manifestXml, [System.Text.Encoding]::UTF8)
+        Write-Host ">>> Permissoes de audio injetadas com sucesso no manifesto."
+    } else {
+        Write-Host ">>> Permissoes de audio ja presentes no manifesto."
+    }
 }
 
-# 2. Update assets/public/index.html
-$oldHtml = $zip.GetEntry("assets/public/index.html")
-if ($oldHtml) {
-    $oldHtml.Delete()
+Write-Host ">>> Atualizando index.html nos assets do APK..."
+$destHtml = Join-Path $decodeDir "assets\public\index.html"
+Copy-Item (Join-Path $projectRoot "docs\index.html") $destHtml -Force
+
+# Remover qualquer APK aninhado caso exista
+$nestedApk = Join-Path $decodeDir "assets\public\sinergia.apk"
+if (Test-Path $nestedApk) { Remove-Item $nestedApk -Force }
+
+$builtApk = Join-Path $work "sinergia_built.apk"
+Write-Host ">>> Empacotando APK com apktool (mantendo classes.dex intactos)..."
+& $javaExe -jar $apktoolJar b $decodeDir -o $builtApk
+
+Write-Host ">>> Assinando com uber-apk-signer (v1, v2, v3 + zipalign alinhado a 4 bytes)..."
+& $javaExe -jar $signerJar --apks $builtApk -o $work --allowResign
+
+$signedApks = Get-ChildItem -Path $work -Filter "sinergia_built-aligned-debugSigned.apk"
+if ($signedApks.Count -eq 0) {
+    $signedApks = Get-ChildItem -Path $work -Filter "*-aligned-debugSigned.apk"
 }
-$newHtmlPath = Join-Path $projectRoot "docs\index.html"
-[System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $newHtmlPath, "assets/public/index.html") | Out-Null
-
-# 3. Update jsqr.js and qrcode.min.js if needed
-$jsqrPath = Join-Path $projectRoot "mobile\www\jsqr.js"
-if (Test-Path $jsqrPath) {
-    $oldJsqr = $zip.GetEntry("assets/public/jsqr.js")
-    if ($oldJsqr) { $oldJsqr.Delete() }
-    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $jsqrPath, "assets/public/jsqr.js") | Out-Null
-}
-
-$qrPath = Join-Path $projectRoot "mobile\www\qrcode.min.js"
-if (Test-Path $qrPath) {
-    $oldQr = $zip.GetEntry("assets/public/qrcode.min.js")
-    if ($oldQr) { $oldQr.Delete() }
-    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $qrPath, "assets/public/qrcode.min.js") | Out-Null
-}
-
-# 4. Remove recursive APK if present
-$recApk = $zip.GetEntry("assets/public/sinergia.apk")
-if ($recApk) { $recApk.Delete() }
-
-$zip.Dispose()
-
-Write-Host ">>> Signing with uber-apk-signer (v1, v2, v3 + zipalign)..."
-& $javaExe -jar $signerJar -a $targetApk --out $work --allowResign --verbose
-
-$signedApks = Get-ChildItem -Path $work -Filter "*-aligned-debugSigned.apk"
 if ($signedApks.Count -eq 0) {
     throw "Signing failed! No signed APK generated."
 }
@@ -88,33 +81,24 @@ if ($signedApks.Count -eq 0) {
 $finalApk = $signedApks[0].FullName
 Write-Host ">>> Signed APK created: $finalApk (Size: $((Get-Item $finalApk).Length) bytes)"
 
-# Copy back to mobile/www/sinergia.apk so the repo is always up to date
-try {
-    Copy-Item $finalApk $baseApk -Force -ErrorAction SilentlyContinue
-    Write-Host ">>> Updated $baseApk"
-} catch {
-    Write-Host ">>> Note: Base APK in www locked, will update on next run."
-}
+# Atualizar as copias no repositorio
+Copy-Item $finalApk $baseApk -Force
+$docsApk = Join-Path $projectRoot "docs\sinergia.apk"
+Copy-Item $finalApk $docsApk -Force
+Write-Host ">>> Updated $baseApk e $docsApk"
 
-# Check connected device
+# Checar conexao com celular via ADB
 Write-Host ">>> Checking ADB devices..."
 $deviceLines = & $adbExe devices | Where-Object { $_ -match "\S" -and $_ -notmatch "List of devices attached" -and $_ -notmatch "daemon" }
 Write-Host ($deviceLines -join "`n")
 
 if (-not $deviceLines -or $deviceLines.Count -eq 0) {
     Write-Warning "Nenhum celular/emulador detectado pelo ADB!"
-    Write-Host "Para instalar automaticamente no celular:"
-    Write-Host " 1. Conecte o cabo USB no computador."
-    Write-Host " 2. No celular, ative as 'Opções do desenvolvedor' e 'Depuração USB'."
-    Write-Host " 3. Se aparecer um aviso na tela do celular, marque 'Sempre permitir deste computador'."
-    Write-Host " 4. Ou se preferir depuração sem fio: & '$adbExe' connect <IP_DO_CELULAR>:5555"
-    Write-Host ""
-    Write-Host ">>> O APK atualizado foi compilado e assinado com sucesso em: $finalApk"
-    Write-Host ">>> Base sincronizada em: $baseApk"
+    Write-Host ">>> APK compilado e disponivel em: $finalApk"
     return
 }
 
-Write-Host ">>> Dispositivo detectado! Instalando no celular via ADB (adb install -r)..."
+Write-Host ">>> Dispositivo detectado! Instalando no celular via ADB..."
 & $adbExe wait-for-device
 $ErrorActionPreference = "Continue"
 $res = & $adbExe install -r $finalApk 2>&1
@@ -122,12 +106,16 @@ $ErrorActionPreference = "Stop"
 Write-Host $res
 
 if ($res -match "INSTALL_FAILED_UPDATE_INCOMPATIBLE" -or $res -match "signatures do not match") {
-    Write-Host ">>> Diferença de assinatura detectada. Reinstalando com limpeza prévia..."
+    Write-Host ">>> Reinstalando com limpeza previa..."
     & $adbExe uninstall com.sinergia.app
     & $adbExe install $finalApk
 }
 
-Write-Host ">>> Iniciando aplicativo com.sinergia.app no celular..."
+Write-Host ">>> Concedendo permissoes de microfone..."
+& $adbExe shell pm grant com.sinergia.app android.permission.RECORD_AUDIO 2>&1 | Out-Null
+& $adbExe shell pm grant com.sinergia.app android.permission.CAMERA 2>&1 | Out-Null
+
+Write-Host ">>> Iniciando aplicativo no celular..."
 & $adbExe shell am force-stop com.sinergia.app
 & $adbExe shell am start -n com.sinergia.app/.MainActivity
 

@@ -2149,6 +2149,18 @@
             </button>
           </div>
 
+          <!-- Atalho Sincronizar Agenda Pessoal -->
+          <div style="display: flex; justify-content: space-between; align-items: center; background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 8px; padding: 6px 10px; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 5px; font-size: 11px; color: #334155;">
+              <span>📅</span>
+              <span style="font-weight: 700;">Google Agenda:</span>
+              <span style="color: #64748B;">Sincronizar prazos e tarefas</span>
+            </div>
+            <button type="button" onclick="openMyTasksCalendarSyncModal()" style="background: none; border: none; color: #2563EB; font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: underline;">
+              Exportar Minhas Tarefas (.ics)
+            </button>
+          </div>
+
           <!-- Lista Dinâmica de Reuniões Agendadas -->
           <div id="scheduledMeetingsContainer">
             <!-- Gerado via JavaScript: renderScheduledMeetingsList() -->
@@ -4059,29 +4071,48 @@
 
       <!-- MODAL INTEGRAÇÕES: CALENDAR & GIT (US17, US20) -->
       <div id="modalCalendarGit" class="modal-overlay" style="display: none;">
-        <div class="modal-card" style="max-width: 440px;">
+        <div class="modal-card" style="max-width: 480px; max-height: 90vh; overflow-y: auto;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
             <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 16px;">🔗</span>
-              <strong style="font-size: 14px; color: #0F172A;">Integrações: Calendário & Git</strong>
+              <span style="font-size: 18px;">📅</span>
+              <strong style="font-size: 14px; color: #0F172A;">Google Agenda & Integrações</strong>
             </div>
             <button type="button" onclick="closeCalendarGitModal()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748B;">✕</button>
           </div>
 
           <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px;">
-            <!-- Google Calendar -->
-            <div style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px; padding: 10px;">
+            <!-- 1. Google Calendar para esta Tarefa Específica -->
+            <div id="calTaskSpecificBox" style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px; padding: 12px;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                <strong style="font-size: 12px; color: #1E40AF;">📅 Google Calendar</strong>
-                <span id="calSyncBadge" style="font-size: 9px; background: #DBEAFE; color: #1D4ED8; padding: 2px 6px; border-radius: 4px;">Sincronizado</span>
+                <strong style="font-size: 12px; color: #1E40AF;">📅 Prazo Desta Tarefa no Google Agenda</strong>
+                <span id="calTaskDueDateBadge" style="font-size: 9px; background: #DBEAFE; color: #1D4ED8; padding: 2px 6px; border-radius: 4px; font-weight: 700;">Com Prazo</span>
               </div>
-              <p style="font-size: 11px; color: #3B82F6; margin: 0 0 8px 0;">Sincroniza o prazo desta tarefa como evento na sua agenda.</p>
-              <button type="button" onclick="handleSyncCalendarEvent()" style="padding: 5px 10px; background: #1D4ED8; color: #FFF; border: none; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
-                Atualizar no Calendário
+              <p id="calTaskInfoText" style="font-size: 11px; color: #3B82F6; margin: 0 0 10px 0;">Sincroniza o prazo desta tarefa como evento oficial com lembrete no seu Google Calendar.</p>
+              <button type="button" onclick="handleSyncCurrentTaskToCalendar()" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; background: #1D4ED8; color: #FFF; border: none; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                <span>📅 Abrir no Google Agenda</span>
               </button>
             </div>
 
-            <!-- Git Commit Linker -->
+            <!-- 2. Exportar TODAS as Tarefas que o Usuário é Responsável -->
+            <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 10px; padding: 12px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <strong style="font-size: 12px; color: #166534;">📦 Todas Minhas Tarefas na Agenda</strong>
+                <span id="calMyTasksCountBadge" style="font-size: 9px; background: #DCFCE7; color: #15803D; padding: 2px 6px; border-radius: 4px; font-weight: 700;">0 atribuídas</span>
+              </div>
+              <p style="font-size: 11px; color: #15803D; margin: 0 0 10px 0;">Exporta e sincroniza todas as entregas sob sua responsabilidade diretamente para o Google Calendar.</p>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" onclick="handleExportMyTasksIcs()" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; background: #16A34A; color: #FFF; border: none; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                  <span>📥 Exportar Todas (.ics)</span>
+                </button>
+                <button type="button" onclick="toggleMyAssignedTasksCalendarList()" style="display: inline-flex; align-items: center; gap: 4px; padding: 7px 10px; background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                  <span id="btnToggleMyTasksListLabel">Ver Minhas Entregas ▾</span>
+                </button>
+              </div>
+              <!-- Lista colapsável de tarefas atribuídas -->
+              <div id="myAssignedTasksCalList" style="display: none; margin-top: 10px; max-height: 160px; overflow-y: auto; flex-direction: column; gap: 6px;"></div>
+            </div>
+
+            <!-- 3. Git Commit Linker -->
             <div style="background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 10px; padding: 10px;">
               <strong style="font-size: 12px; color: #1E293B; display: block; margin-bottom: 4px;">🐙 Vincular Commit Git / PR</strong>
               <div style="display: flex; gap: 6px; margin-bottom: 6px;">
@@ -15238,12 +15269,282 @@
     // -------------------------------------------------------------------------
     // 16. INTEGRAÇÕES: CALENDAR & GIT (US17, US20)
     // -------------------------------------------------------------------------
-    function openCalendarGitModal(taskId) {
-      activeCallTaskId = taskId;
-      const modal = document.getElementById('modalCalendarGit');
-      const list = document.getElementById('linkedCommitsList');
-      if (modal) modal.style.display = 'flex';
+    let activeCalendarTaskId = null;
 
+    // A. Abrir URLs Externas (Google Calendar, Intents Android) sem ficar preso no WebView
+    function openExternalUrl(url) {
+      if (!url) return;
+      try {
+        const opened = window.open(url, '_system');
+        if (!opened) {
+          window.open(url, '_blank');
+        }
+      } catch (e) {
+        window.location.href = url;
+      }
+    }
+
+    // B. Gerar URL do Google Calendar para Reunião de Equipe
+    function generateGoogleCalendarMeetingUrl(title, isoDateTime, agenda = '') {
+      try {
+        const start = new Date(isoDateTime);
+        if (isNaN(start.getTime())) return '#';
+        const end = new Date(start.getTime() + 45 * 60 * 1000);
+        const formatGCal = (d) => d.toISOString().replace(/-|:|\.\d+/g, '');
+        const dates = `${formatGCal(start)}/${formatGCal(end)}`;
+        const details = encodeURIComponent(agenda ? `Pauta: ${agenda}\n\nReunião de Equipe no Sinergia Task Manager.` : 'Reunião de alinhamento de equipe no Sinergia.');
+        return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Reunião: ' + title)}&dates=${dates}&details=${details}&location=Sinergia+Mobile+App`;
+      } catch (e) {
+        return '#';
+      }
+    }
+
+    // C. Abrir Reunião Diretamente no Google Calendar
+    function openMeetingInGoogleCalendar(title, isoDateTime, agenda = '') {
+      const url = generateGoogleCalendarMeetingUrl(title, isoDateTime, agenda);
+      if (url && url !== '#') {
+        openExternalUrl(url);
+        showToast('📅 Abrindo reunião no Google Agenda...');
+      } else {
+        showToast('⚠️ Data da reunião inválida para o Google Agenda.');
+      }
+    }
+
+    // D. Gerar URL do Google Calendar para Tarefa Individual
+    function generateGoogleCalendarTaskUrl(task) {
+      if (!task) return '#';
+      try {
+        let start, end;
+        if (task.dueDate) {
+          if (task.dueDate.length === 10) {
+            start = new Date(`${task.dueDate}T09:00:00`);
+            end = new Date(`${task.dueDate}T10:00:00`);
+          } else {
+            start = new Date(task.dueDate);
+            end = new Date(start.getTime() + 60 * 60 * 1000);
+          }
+        }
+        if (!start || isNaN(start.getTime())) {
+          start = new Date(Date.now() + 24 * 60 * 60 * 1000);
+          start.setHours(9, 0, 0, 0);
+          end = new Date(start.getTime() + 60 * 60 * 1000);
+        }
+        const formatGCal = (d) => d.toISOString().replace(/-|:|\.\d+/g, '');
+        const dates = `${formatGCal(start)}/${formatGCal(end)}`;
+        const details = encodeURIComponent(`Prazo da Tarefa: ${task.title}\n\nResponsável: ${task.assignee || 'Equipe'}\nPrioridade: ${task.priority || 'Média'}\nStatus: ${task.status || 'PENDING'}\n\nGerenciado pelo Sinergia Task Manager.`);
+        return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Entrega: ' + task.title)}&dates=${dates}&details=${details}&location=Sinergia+Task+Manager`;
+      } catch (e) {
+        return '#';
+      }
+    }
+
+    // E. Abrir Tarefa Específica no Google Calendar
+    function openTaskInGoogleCalendar(taskId) {
+      const db = getDB();
+      const task = (db.tasks || []).find(t => t.id === taskId);
+      if (!task) {
+        showToast('⚠️ Tarefa não encontrada.');
+        return;
+      }
+      const url = generateGoogleCalendarTaskUrl(task);
+      if (url && url !== '#') {
+        openExternalUrl(url);
+        showToast('📅 Abrindo prazo da tarefa no Google Agenda...');
+      } else {
+        showToast('⚠️ Não foi possível gerar link da agenda para esta tarefa.');
+      }
+    }
+
+    // F. Obter todas as tarefas ativas atribuídas ao usuário logado
+    function getMyAssignedTasks() {
+      const db = getDB();
+      const user = db.currentUser;
+      if (!user) return [];
+      const myName = String(user.name || '').trim().toLowerCase();
+      const myId = String(user.id || '').trim().toLowerCase();
+      const myEmail = String(user.email || '').trim().toLowerCase();
+
+      return (db.tasks || []).filter(task => {
+        if (task.status === 'COMPLETED' || task.status === 'ARCHIVED') return false;
+        const tAssignee = String(task.assignee || task.assigneeName || '').trim().toLowerCase();
+        const tAssigneeId = String(task.assigneeId || '').trim().toLowerCase();
+        return (myName && tAssignee === myName) || (myId && tAssigneeId === myId) || (myEmail && tAssignee === myEmail);
+      });
+    }
+
+    // G. Sincronizar Tarefa Atual Aberta no Modal
+    function handleSyncCurrentTaskToCalendar() {
+      if (!activeCalendarTaskId) {
+        showToast('⚠️ Nenhuma tarefa selecionada no momento.');
+        return;
+      }
+      openTaskInGoogleCalendar(activeCalendarTaskId);
+    }
+
+    // H. Alternar exibição da lista de tarefas atribuídas no modal da agenda
+    function toggleMyAssignedTasksCalendarList() {
+      const list = document.getElementById('myAssignedTasksCalList');
+      const label = document.getElementById('btnToggleMyTasksListLabel');
+      if (!list) return;
+
+      if (list.style.display === 'none' || !list.style.display) {
+        list.style.display = 'flex';
+        if (label) label.textContent = 'Ocultar Entregas ▴';
+      } else {
+        list.style.display = 'none';
+        if (label) label.textContent = 'Ver Minhas Entregas ▾';
+      }
+    }
+
+    // I. Renderizar seção de tarefas atribuídas no modal
+    function renderMyAssignedTasksCalendarSection() {
+      const myTasks = getMyAssignedTasks();
+      const badge = document.getElementById('calMyTasksCountBadge');
+      const list = document.getElementById('myAssignedTasksCalList');
+
+      if (badge) {
+        badge.textContent = `${myTasks.length} atribuída${myTasks.length === 1 ? '' : 's'}`;
+      }
+
+      if (list) {
+        if (myTasks.length === 0) {
+          list.innerHTML = `
+            <div style="background: #FFFFFF; border: 1px dashed #CBD5E1; border-radius: 8px; padding: 10px; text-align: center; font-size: 11px; color: #64748B;">
+              Você não possui tarefas pendentes atribuídas no momento.
+            </div>
+          `;
+        } else {
+          list.innerHTML = myTasks.map(t => {
+            const dueDateFormatted = t.dueDate ? t.dueDate.split('-').reverse().slice(0, 2).join('/') : 'Sem prazo';
+            return `
+              <div style="display: flex; align-items: center; justify-content: space-between; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 6px 10px; gap: 8px;">
+                <div style="flex: 1; min-width: 0;">
+                  <strong style="font-size: 11px; color: #0F172A; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(t.title)}</strong>
+                  <div style="display: flex; gap: 6px; font-size: 9.5px; color: #64748B; margin-top: 1px;">
+                    <span>📅 ${dueDateFormatted}</span>
+                    <span>• ${escapeHtml(t.priority || 'Média')}</span>
+                  </div>
+                </div>
+                <button type="button" onclick="openTaskInGoogleCalendar('${t.id}')" style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; border-radius: 6px; padding: 4px 8px; font-size: 10px; font-weight: 700; cursor: pointer;" title="Adicionar ao Google Agenda">
+                  📅
+                </button>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+    }
+
+    // J. Exportar TODAS as Tarefas Atribuídas via Arquivo Padrão RFC 5545 (.ics)
+    function handleExportMyTasksIcs() {
+      const myTasks = getMyAssignedTasks();
+      if (myTasks.length === 0) {
+        showToast('ℹ️ Nenhuma tarefa pendente atribuída para exportar.');
+        return;
+      }
+
+      const formatIcsDate = (date) => {
+        return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+      };
+
+      const nowStr = formatIcsDate(new Date());
+
+      let icsContent = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Sinergia Task Manager//Minhas Tarefas//PT-BR',
+        'CALSCALE:GREGORIAN',
+        'METHOD:PUBLISH',
+        'X-WR-CALNAME:Sinergia - Minhas Tarefas',
+        'X-WR-TIMEZONE:America/Sao_Paulo'
+      ];
+
+      myTasks.forEach(task => {
+        let startDate, endDate;
+        if (task.dueDate && task.dueDate.length >= 10) {
+          const parts = task.dueDate.substring(0, 10).split('-');
+          startDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]), 9, 0, 0);
+          endDate = new Date(startDate.getTime() + 60 * 60 * 1000);
+        } else {
+          startDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+          startDate.setHours(9, 0, 0, 0);
+          endDate = new Date(startDate.getTime() + 60 * 60 * 1000);
+        }
+
+        const cleanSummary = (task.title || 'Tarefa Sinergia').replace(/[,;\n]/g, ' ');
+        const cleanDesc = `Responsável: ${task.assignee || 'Membro'}\\nPrioridade: ${task.priority || 'Normal'}\\nStatus: ${task.status || 'PENDING'}\\n\\nGerado pelo Sinergia Task Manager.`.replace(/\r?\n/g, '\\n');
+
+        icsContent.push('BEGIN:VEVENT');
+        icsContent.push(`UID:sinergia-task-${task.id || Math.random().toString(36).substring(2)}@sinergia.app`);
+        icsContent.push(`DTSTAMP:${nowStr}`);
+        icsContent.push(`DTSTART:${formatIcsDate(startDate)}`);
+        icsContent.push(`DTEND:${formatIcsDate(endDate)}`);
+        icsContent.push(`SUMMARY:${cleanSummary}`);
+        icsContent.push(`DESCRIPTION:${cleanDesc}`);
+        icsContent.push('STATUS:CONFIRMED');
+        // Alarme 24h antes
+        icsContent.push('BEGIN:VALARM');
+        icsContent.push('TRIGGER:-P1D');
+        icsContent.push('ACTION:DISPLAY');
+        icsContent.push(`DESCRIPTION:Lembrete de Entrega Sinergia: ${cleanSummary}`);
+        icsContent.push('END:VALARM');
+        // Alarme 1h antes
+        icsContent.push('BEGIN:VALARM');
+        icsContent.push('TRIGGER:-PT1H');
+        icsContent.push('ACTION:DISPLAY');
+        icsContent.push(`DESCRIPTION:Prazo iminente Sinergia: ${cleanSummary}`);
+        icsContent.push('END:VALARM');
+        icsContent.push('END:VEVENT');
+      });
+
+      icsContent.push('END:VCALENDAR');
+
+      const icsString = icsContent.join('\r\n');
+      const blob = new Blob([icsString], { type: 'text/calendar;charset=utf-8;' });
+      const filename = `sinergia-minhas-tarefas-${new Date().toISOString().slice(0, 10)}.ics`;
+
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      showToast(`📥 Arquivo "${filename}" gerado com ${myTasks.length} tarefas! Abra-o para importar na sua agenda.`);
+    }
+
+    // K. Abrir Modal de Integração Google Agenda & Git
+    function openCalendarGitModal(taskId) {
+      activeCalendarTaskId = taskId || null;
+      const modal = document.getElementById('modalCalendarGit');
+      if (!modal) return;
+
+      const db = getDB();
+      const taskBox = document.getElementById('calTaskSpecificBox');
+      const taskBadge = document.getElementById('calTaskDueDateBadge');
+      const taskInfo = document.getElementById('calTaskInfoText');
+
+      if (taskId) {
+        const task = (db.tasks || []).find(t => t.id === taskId);
+        if (task) {
+          if (taskBox) taskBox.style.display = 'block';
+          if (taskBadge) {
+            taskBadge.textContent = task.dueDate ? `Prazo: ${task.dueDate}` : 'Sem Prazo Definido';
+          }
+          if (taskInfo) {
+            taskInfo.textContent = `Tarefa: "${task.title}". Sincronize a data de entrega oficial como evento no Google Calendar.`;
+          }
+        }
+      } else {
+        if (taskBox) {
+          if (taskBadge) taskBadge.textContent = 'Geral';
+          if (taskInfo) taskInfo.textContent = 'Abra uma tarefa específica nos detalhes para sincronizar seu prazo individualmente.';
+        }
+      }
+
+      renderMyAssignedTasksCalendarSection();
+
+      const list = document.getElementById('linkedCommitsList');
       if (list) {
         list.innerHTML = `
           <div style="display: flex; justify-content: space-between; background: #F1F5F9; padding: 4px 8px; border-radius: 4px; font-size: 10px; font-family: monospace;">
@@ -15252,15 +15553,33 @@
           </div>
         `;
       }
+
+      modal.style.display = 'flex';
+    }
+
+    // L. Atalho Direto para o Modal de Sincronização de Minhas Tarefas
+    function openMyTasksCalendarSyncModal() {
+      openCalendarGitModal(null);
+      const list = document.getElementById('myAssignedTasksCalList');
+      const label = document.getElementById('btnToggleMyTasksListLabel');
+      if (list) {
+        list.style.display = 'flex';
+        if (label) label.textContent = 'Ocultar Entregas ▴';
+      }
     }
 
     function closeCalendarGitModal() {
       const modal = document.getElementById('modalCalendarGit');
       if (modal) modal.style.display = 'none';
+      activeCalendarTaskId = null;
     }
 
     function handleSyncCalendarEvent() {
-      showToast('📅 Sincronizado com Google Calendar!');
+      if (activeCalendarTaskId) {
+        handleSyncCurrentTaskToCalendar();
+      } else {
+        showToast('📅 Selecione uma tarefa ou use o botão de exportar todas.');
+      }
     }
 
     function handleLinkGitCommit() {
@@ -16226,9 +16545,9 @@
                   <button type="button" onclick="openCallLobby('${escapeHtml(m.title)}')" style="background: #10B981; color: #FFFFFF; border: none; border-radius: 6px; padding: 5px 8px; font-size: 10px; font-weight: 700; cursor: pointer;">
                     Entrar
                   </button>
-                  <a href="${gCalUrl}" target="_blank" style="display: inline-flex; align-items: center; justify-content: center; background: #EFF6FF; color: #2563EB; border: 1px solid #BFDBFE; border-radius: 6px; padding: 5px 6px; font-size: 10px; text-decoration: none;" title="Adicionar ao Google Agenda">
+                  <button type="button" onclick="openMeetingInGoogleCalendar('${escapeHtml(m.title)}', '${m.dateTime}', '${escapeHtml(m.agenda || '')}')" style="display: inline-flex; align-items: center; justify-content: center; background: #EFF6FF; color: #2563EB; border: 1px solid #BFDBFE; border-radius: 6px; padding: 5px 6px; font-size: 10px; cursor: pointer;" title="Adicionar ao Google Agenda">
                     📅
-                  </a>
+                  </button>
                   <button type="button" onclick="deleteScheduledMeeting('${m.id}')" style="background: none; border: none; color: #94A3B8; font-size: 12px; cursor: pointer; padding: 4px;" title="Cancelar Reunião">
                     ✕
                   </button>
@@ -16238,19 +16557,6 @@
           }).join('')}
         </div>
       `;
-    }
-
-    function generateGoogleCalendarMeetingUrl(title, isoDateTime, agenda = '') {
-      try {
-        const start = new Date(isoDateTime);
-        const end = new Date(start.getTime() + 45 * 60 * 1000);
-        const formatGCal = (d) => d.toISOString().replace(/-|:|.\d+/g, '');
-        const dates = `${formatGCal(start)}/${formatGCal(end)}`;
-        const details = encodeURIComponent(agenda ? `Pauta: ${agenda}\n\nLink da Chamada no Sinergia App.` : 'Reunião de alinhamento de equipe no Sinergia.');
-        return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${dates}&details=${details}&location=Sinergia+Mobile+App`;
-      } catch (e) {
-        return '#';
-      }
     }
 
     // -------------------------------------------------------------------------
