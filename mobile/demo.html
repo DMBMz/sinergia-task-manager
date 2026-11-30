@@ -12573,15 +12573,15 @@
 
       if (depBadgeEl) {
         if (hasBlocking && task.status !== 'COMPLETED' && depBlockingEnabled) {
-          depBadgeEl.innerText = '<svg class="svg-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Bloqueada';
+          depBadgeEl.innerHTML = '<svg class="svg-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Bloqueada';
           depBadgeEl.style.background = '#FEE2E2';
           depBadgeEl.style.color = '#991B1B';
         } else if (hasBlocking && task.status !== 'COMPLETED' && !depBlockingEnabled) {
-          depBadgeEl.innerText = 'Pré-requisito pendente (Livre)';
+          depBadgeEl.innerHTML = 'Pré-requisito pendente (Livre)';
           depBadgeEl.style.background = '#FEF3C7';
           depBadgeEl.style.color = '#B45309';
         } else {
-          depBadgeEl.innerText = deps.length > 0 ? 'Pré-requisitos OK' : 'Livre';
+          depBadgeEl.innerHTML = deps.length > 0 ? 'Pré-requisitos OK' : 'Livre';
           depBadgeEl.style.background = '#DCFCE7';
           depBadgeEl.style.color = '#15803D';
         }
@@ -16431,7 +16431,7 @@
       const btn = document.getElementById('btnActiveCallMic');
       const statusIcon = document.getElementById('webrtcSelfMicStatus');
       if (btn) {
-        btn.innerText = lobbyMicActive ? ICONS.mic(16) : ICONS.micOff(16, '#EF4444');
+        btn.innerHTML = lobbyMicActive ? ICONS.mic(16) : ICONS.micOff(16, '#EF4444');
         btn.style.background = lobbyMicActive ? '#1E293B' : '#7F1D1D';
         btn.style.color = lobbyMicActive ? '#F8FAFC' : '#FECACA';
       }
@@ -16498,7 +16498,7 @@
     function updateActiveCallCamUI() {
       const btn = document.getElementById('btnActiveCallCam');
       if (btn) {
-        btn.innerText = lobbyCamActive ? ICONS.video(16) : ICONS.videoOff(16, '#EF4444');
+        btn.innerHTML = lobbyCamActive ? ICONS.video(16) : ICONS.videoOff(16, '#EF4444');
         btn.style.background = lobbyCamActive ? '#1E293B' : '#7F1D1D';
         btn.style.color = lobbyCamActive ? '#F8FAFC' : '#FECACA';
       }
@@ -16609,7 +16609,7 @@
           peerCard.style.height = '160px';
         }
         if (bannerText) {
-          bannerText.innerText = `<span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #10B981; margin-right: 4px; box-shadow: 0 0 6px #10B981; vertical-align: middle;"></span>Conectado com ${currentPeerParticipant.name}`;
+          bannerText.innerHTML = `<span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #10B981; margin-right: 4px; box-shadow: 0 0 6px #10B981; vertical-align: middle;"></span>Conectado com ${currentPeerParticipant.name}`;
         }
       }
     }
@@ -16872,7 +16872,7 @@
                     peerMicStatus.innerHTML = newPeer.isMuted ? ICONS.micOff(13, '#EF4444') : ICONS.mic(13);
                   }
                   if (peerStatusLabel) {
-                    peerStatusLabel.innerText = '<span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #10B981; margin-right: 4px; box-shadow: 0 0 6px #10B981; vertical-align: middle;"></span>Conectado';
+                    peerStatusLabel.innerHTML = '<span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #10B981; margin-right: 4px; box-shadow: 0 0 6px #10B981; vertical-align: middle;"></span>Conectado';
                   }
 
                   // Refletir borda colorida se o peer estiver falando
@@ -17525,7 +17525,7 @@
 
     function updateThemeToggleIcons(icon) {
       const btn1 = document.getElementById('btnThemeToggleDash');
-      if (btn1) btn1.innerText = icon;
+      if (btn1) btn1.innerHTML = icon;
     }
 
     // 2. Haptic Feedback Seguro
