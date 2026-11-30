@@ -2091,8 +2091,12 @@
               +7 dias
             </button>
           </div>
-          <!-- Sprint 3: Container de Governança, Complexidade, Aprovação, Peer Review, Condições e Hardware -->
-          <div id="detailOnda3Container" style="margin-bottom: 14px;"></div>
+          <!-- Sincronização Google Agenda da Tarefa -->
+          <div style="margin-bottom: 8px;">
+            <button type="button" onclick="openCalendarGitModal(activeTaskId)" style="width: 100%; padding: 9px 10px; border-radius: 10px; font-weight: 700; font-size: 11.5px; border: 1px solid #BFDBFE; cursor: pointer; background: #EFF6FF; color: #1D4ED8; display: flex; align-items: center; justify-content: center; gap: 6px;">
+              <span>📅 Sincronizar Prazo no Google Agenda</span>
+            </button>
+          </div>
 
           <!-- Botão de Exclusão da Tarefa (US01 / US02 Sincronizado) -->
           <div style="margin-bottom: 24px;">
@@ -14388,119 +14392,6 @@
         color: color,
         details: `${subtasksCount} subtarefas, ${depsCount} deps, ${effort}h est.`
       };
-    }
-
-    // -------------------------------------------------------------------------
-    // 2. RENDERIZAÇÃO DE DETALHES DA ONDA 3 NA TELA DA TAREFA (US16, 17, 18, 19, 20, 33, 34, 36)
-    // -------------------------------------------------------------------------
-    function renderTaskOnda3Details(task) {
-      const container = document.getElementById('detailOnda3Container');
-      if (!container || !task) return;
-
-      const complexity = calculateTaskComplexityScore(task);
-      const db = getDB();
-      const currentUser = db.currentUser || { id: 'me', name: 'Usuário', role: 'ADMIN' };
-      const isManager = currentUser.role === 'ADMIN' || currentUser.role === 'GESTOR' || task.createdById === currentUser.id;
-
-      // Status de Aprovação
-      const approval = task.approvalStatus || 'PENDING';
-      let approvalBadge = '<span style="font-size: 10px; font-weight: 700; color: #D97706; background: #FEF3C7; padding: 2px 8px; border-radius: 9999px;">⏳ Pendente de Aprovação</span>';
-      if (approval === 'APPROVED') {
-        approvalBadge = '<span style="font-size: 10px; font-weight: 700; color: #047857; background: #ECFDF5; padding: 2px 8px; border-radius: 9999px;">✅ Aprovada pelo Gestor</span>';
-      } else if (approval === 'REJECTED') {
-        approvalBadge = `<span style="font-size: 10px; font-weight: 700; color: #B91C1C; background: #FEF2F2; padding: 2px 8px; border-radius: 9999px;" title="${escapeHtml(task.rejectionReason || '')}">❌ Rejeitada</span>`;
-      }
-
-      // Condições Externas
-      const conditions = Array.isArray(task.externalConditions) ? task.externalConditions : [
-        { id: 'c1', title: 'Aprovação do layout pelo cliente', isMet: true },
-        { id: 'c2', title: 'Infraestrutura de nuvem disponível', isMet: false }
-      ];
-
-      // Geofencing GPS
-      const hasGeo = !!task.locationName;
-      const geoText = hasGeo ? `📍 ${escapeHtml(task.locationName)} (${task.locationRadius || 50}m)` : '📍 Geofencing: Escritório Matriz (100m)';
-
-      // Commits Git
-      const gitCommits = Array.isArray(task.gitCommits) ? task.gitCommits : [
-        { hash: 'feat(onda3): 8a2f1b', author: 'davi-sinergia' }
-      ];
-
-      container.innerHTML = `
-        <!-- CARD COMPLEXIDADE MULTIVARIÁVEL (US36) -->
-        <div style="background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 14px;">🎛️</span>
-              <strong style="font-size: 11.5px; color: #0F172A;">Complexidade Multivariável:</strong>
-            </div>
-            <span style="font-size: 11px; font-weight: 800; color: ${complexity.color}; background: #F8FAFC; border: 1px solid var(--border); padding: 2px 8px; border-radius: 9999px;">
-              Score ${complexity.score}/10 (${complexity.level})
-            </span>
-          </div>
-          <div style="font-size: 10.5px; color: #64748B; margin-top: 4px;">
-            Fatores ponderados: ${complexity.details}
-          </div>
-        </div>
-
-        <!-- CARD FLUXO DE APROVAÇÃO DO GESTOR (US16) -->
-        <div style="background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <strong style="font-size: 11.5px; color: #0F172A;">Governança & Aprovação:</strong>
-            ${approvalBadge}
-          </div>
-          ${task.rejectionReason ? `<div style="font-size: 10.5px; color: #DC2626; background: #FEF2F2; padding: 4px 8px; border-radius: 6px; margin-bottom: 6px;">Motivo: ${escapeHtml(task.rejectionReason)}</div>` : ''}
-          ${isManager ? `
-            <div style="display: flex; gap: 6px; margin-top: 6px;">
-              <button type="button" onclick="handleSetTaskApproval('${task.id}', 'APPROVED')" style="flex: 1; padding: 5px; background: #059669; color: #FFF; border: none; border-radius: 6px; font-size: 10.5px; font-weight: 700; cursor: pointer;">
-                ✓ Aprovar Entrega
-              </button>
-              <button type="button" onclick="handlePromptRejectTask('${task.id}')" style="flex: 1; padding: 5px; background: #DC2626; color: #FFF; border: none; border-radius: 6px; font-size: 10.5px; font-weight: 700; cursor: pointer;">
-                ✕ Rejeitar
-              </button>
-            </div>
-          ` : ''}
-        </div>
-
-        <!-- CARD CONDIÇÕES EXTERNAS & PRÉ-REQUISITOS (US34) -->
-        <div style="background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <strong style="font-size: 11.5px; color: #0F172A;">Condições Externas (Checklist):</strong>
-            <button type="button" onclick="promptAddCondition('${task.id}')" style="background: none; border: none; font-size: 11px; color: #2563EB; font-weight: 700; cursor: pointer;">+ Adicionar</button>
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 4px;">
-            ${conditions.map(c => `
-              <label style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #334155; cursor: pointer;">
-                <input type="checkbox" ${c.isMet ? 'checked' : ''} onchange="toggleTaskCondition('${task.id}', '${c.id}')">
-                <span style="${c.isMet ? 'text-decoration: line-through; color: #94A3B8;' : ''}">${escapeHtml(c.title)}</span>
-              </label>
-            `).join('')}
-          </div>
-        </div>
-
-        <!-- CARD COLABORAÇÃO & HARDWARE (US17, US18, US19, US20, US33) -->
-        <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;">
-          <div style="font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 8px;">Colaboração & Integrações de Campo:</div>
-          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-            <!-- WebRTC Call -->
-            <button type="button" onclick="startWebRtcCall('${task.id}')" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #0284C7; color: #FFF; border: none; border-radius: 6px; font-size: 10px; font-weight: 700; cursor: pointer;">
-              📞 WebRTC Call
-            </button>
-            <!-- Peer Review -->
-            <button type="button" onclick="openPeerReviewModal('${task.id}')" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #D97706; color: #FFF; border: none; border-radius: 6px; font-size: 10px; font-weight: 700; cursor: pointer;">
-              ⭐ Peer Review
-            </button>
-            <!-- Geofencing -->
-            <button type="button" onclick="simulateGeofencingCheckIn('${task.id}')" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #059669; color: #FFF; border: none; border-radius: 6px; font-size: 10px; font-weight: 700; cursor: pointer;" title="${geoText}">
-              ${geoText}
-            </button>
-            <!-- Google Agenda -->
-            <button type="button" onclick="openCalendarGitModal('${task.id}')" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #2563EB; color: #FFF; border: none; border-radius: 6px; font-size: 10px; font-weight: 700; cursor: pointer;">
-              📅 Google Agenda
-            </button>
-          </div>
-        </div>
-      `;
     }
 
     // -------------------------------------------------------------------------
