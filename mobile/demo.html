@@ -4075,13 +4075,13 @@
         </div>
       </div>
 
-      <!-- MODAL INTEGRAÇÕES: CALENDAR & GIT (US17, US20) -->
+      <!-- MODAL INTEGRAÇÕES: GOOGLE AGENDA (US17) -->
       <div id="modalCalendarGit" class="modal-overlay" style="display: none;">
         <div class="modal-card" style="max-width: 480px; max-height: 90vh; overflow-y: auto;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
             <div style="display: flex; align-items: center; gap: 6px;">
               <span style="font-size: 18px;">📅</span>
-              <strong style="font-size: 14px; color: #0F172A;">Google Agenda & Integrações</strong>
+              <strong style="font-size: 14px; color: #0F172A;">Google Agenda</strong>
             </div>
             <button type="button" onclick="closeCalendarGitModal()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748B;">✕</button>
           </div>
@@ -4116,18 +4116,6 @@
               </div>
               <!-- Lista colapsável de tarefas atribuídas -->
               <div id="myAssignedTasksCalList" style="display: none; margin-top: 10px; max-height: 160px; overflow-y: auto; flex-direction: column; gap: 6px;"></div>
-            </div>
-
-            <!-- 3. Git Commit Linker -->
-            <div style="background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 10px; padding: 10px;">
-              <strong style="font-size: 12px; color: #1E293B; display: block; margin-bottom: 4px;">🐙 Vincular Commit Git / PR</strong>
-              <div style="display: flex; gap: 6px; margin-bottom: 6px;">
-                <input type="text" id="gitCommitInput" placeholder="Ex: feat(auth): 8a2b3c4" style="flex: 1; padding: 6px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 11px;">
-                <button type="button" onclick="handleLinkGitCommit()" style="padding: 6px 10px; background: #0F172A; color: #FFF; border: none; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
-                  Vincular
-                </button>
-              </div>
-              <div id="linkedCommitsList" style="display: flex; flex-direction: column; gap: 4px;"></div>
             </div>
           </div>
 
@@ -14506,9 +14494,9 @@
             <button type="button" onclick="simulateGeofencingCheckIn('${task.id}')" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #059669; color: #FFF; border: none; border-radius: 6px; font-size: 10px; font-weight: 700; cursor: pointer;" title="${geoText}">
               ${geoText}
             </button>
-            <!-- Calendar & Git -->
-            <button type="button" onclick="openCalendarGitModal('${task.id}')" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #475569; color: #FFF; border: none; border-radius: 6px; font-size: 10px; font-weight: 700; cursor: pointer;">
-              🔗 Agenda & Git (${gitCommits.length})
+            <!-- Google Agenda -->
+            <button type="button" onclick="openCalendarGitModal('${task.id}')" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #2563EB; color: #FFF; border: none; border-radius: 6px; font-size: 10px; font-weight: 700; cursor: pointer;">
+              📅 Google Agenda
             </button>
           </div>
         </div>
@@ -15657,16 +15645,6 @@
       if (myTasksList) {
         myTasksList.style.display = 'flex';
         if (myTasksToggleLabel) myTasksToggleLabel.textContent = 'Ocultar Entregas ▴';
-      }
-
-      const list = document.getElementById('linkedCommitsList');
-      if (list) {
-        list.innerHTML = `
-          <div style="display: flex; justify-content: space-between; background: #F1F5F9; padding: 4px 8px; border-radius: 4px; font-size: 10px; font-family: monospace;">
-            <span>feat(sprint3): 8a2c1f</span>
-            <span style="color: #059669;">merged ✓</span>
-          </div>
-        `;
       }
 
       modal.style.display = 'flex';
