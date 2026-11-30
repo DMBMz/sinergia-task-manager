@@ -461,6 +461,33 @@ export function createApp() {
     return res.json({ success });
   });
 
+  // Chat e Anexos da Chamada em Tempo Real
+  app.post('/api/v1/team/call/chat', (req, res) => {
+    const team = req.body.team || (req.query.team as string) || '';
+    const message = repository.addCallChatMessage(team, req.body);
+    return res.status(201).json({ success: true, message });
+  });
+
+  app.get('/api/v1/team/call/chat', (req, res) => {
+    const team = (req.query.team as string) || '';
+    const callId = (req.query.callId as string) || undefined;
+    const messages = repository.getCallChatMessages(team, callId);
+    return res.json({ success: true, messages });
+  });
+
+  // Histórico de Reuniões e Chamadas Concluídas
+  app.get('/api/v1/team/call/history', (req, res) => {
+    const team = (req.query.team as string) || undefined;
+    const history = repository.getTeamCallHistory(team);
+    return res.json({ success: true, history });
+  });
+
+  app.get('/api/v1/team/call/history/:id', (req, res) => {
+    const detail = repository.getTeamCallHistoryDetail(req.params.id);
+    if (!detail) return res.status(404).json({ success: false, error: 'Reunião não encontrada' });
+    return res.json({ success: true, call: detail });
+  });
+
   app.get('/api/v1/team/notifications', (req, res) => {
     const team = (req.query.team as string) || '';
     const notifications = repository.getTeamNotifications(team);

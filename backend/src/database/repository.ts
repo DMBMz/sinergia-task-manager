@@ -49,6 +49,7 @@ export class AppRepository {
   quickNotes: Map<string, QuickNote> = new Map();
   teamMeetings: Map<string, any> = new Map();
   activeTeamCalls: Map<string, any> = new Map();
+  teamCallHistory: Array<any> = [];
   teamNotifications: Array<any> = [];
   callSignals: Map<string, Array<{ from: string; to?: string; type: string; payload: any; timestamp: number }>> = new Map();
 
@@ -1842,6 +1843,7 @@ export class AppRepository {
     const team = (data.team || 'Professores').trim();
     const tLower = team.toLowerCase();
     const call = {
+      id: 'call-' + Date.now(),
       team,
       callerName: data.callerName || 'Membro da Equipe',
       callerAvatar: data.callerAvatar || '',
@@ -1851,7 +1853,13 @@ export class AppRepository {
         name: data.callerName || 'Membro da Equipe',
         avatar: data.callerAvatar || '',
         joinedAt: new Date()
-      }]
+      }],
+      allParticipants: [{
+        name: data.callerName || 'Membro da Equipe',
+        avatar: data.callerAvatar || '',
+        joinedAt: new Date()
+      }],
+      messages: [] as any[]
     };
     this.activeTeamCalls.set(tLower, call);
 
@@ -1889,7 +1897,39 @@ export class AppRepository {
     } else {
       if (userAvatar) participant.avatar = userAvatar;
     }
+
+    if (!call.allParticipants) call.allParticipants = [];
+    if (!call.allParticipants.some((p: any) => p.name === userName)) {
+      call.allParticipants.push({
+        name: userName,
+        avatar: userAvatar || '',
+        joinedAt: new Date()
+      });
+    }
+
     return call;
+  }
+
+  recordCallHistory(call: any): any {
+    if (!call) return null;
+    const endedAt = new Date();
+    const started = new Date(call.startedAt || Date.now());
+    const durationSeconds = Math.max(1, Math.round((endedAt.getTime() - started.getTime()) / 1000));
+    const historyItem = {
+      id: call.id || ('call-' + Date.now()),
+      team: call.team || 'Professores',
+      meetingTitle: call.meetingTitle || 'Reunião de Equipe',
+      callerName: call.callerName || 'Membro da Equipe',
+      callerAvatar: call.callerAvatar || '',
+      startedAt: started,
+      endedAt,
+      durationSeconds,
+      participants: (call.allParticipants && call.allParticipants.length > 0) ? call.allParticipants : call.participants,
+      messages: Array.isArray(call.messages) ? [...call.messages] : []
+    };
+    this.teamCallHistory.unshift(historyItem);
+    if (this.teamCallHistory.length > 50) this.teamCallHistory.pop();
+    return historyItem;
   }
 
   leaveTeamCall(team: string, userName: string): any {
@@ -1900,6 +1940,7 @@ export class AppRepository {
     call.participants = call.participants.filter((p: any) => p.name !== userName);
 
     if (call.participants.length === 0) {
+      this.recordCallHistory(call);
       this.activeTeamCalls.delete(tLower);
       this.callSignals.delete(tLower);
       return { isLive: false, remaining: 0 };
@@ -2002,13 +2043,76 @@ export class AppRepository {
 
   endTeamCall(team?: string): boolean {
     if (!team) {
+      this.activeTeamCalls.forEach(call => this.recordCallHistory(call));
       this.activeTeamCalls.clear();
       this.callSignals.clear();
       return true;
     }
     const tLower = team.trim().toLowerCase();
+    const call = this.activeTeamCalls.get(tLower);
+    if (call) {
+      this.recordCallHistory(call);
+    }
     this.callSignals.delete(tLower);
     return this.activeTeamCalls.delete(tLower);
+  }
+
+  addCallChatMessage(team: string, messageData: any): any {
+    const tLower = (team || 'Professores').trim().toLowerCase();
+    let call = this.activeTeamCalls.get(tLower);
+    if (!call && messageData.callId) {
+      call = Array.from(this.activeTeamCalls.values()).find((c: any) => c.id === messageData.callId);
+    }
+
+    const msg = {
+      id: 'msg-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
+      senderName: messageData.senderName || 'Você',
+      senderAvatar: messageData.senderAvatar || '',
+      text: messageData.text || '',
+      attachmentUrl: messageData.attachmentUrl || null,
+      attachmentName: messageData.attachmentName || null,
+      attachmentType: messageData.attachmentType || null,
+      attachmentSize: messageData.attachmentSize || null,
+      createdAt: new Date()
+    };
+
+    if (call) {
+      if (!Array.isArray(call.messages)) call.messages = [];
+      call.messages.push(msg);
+    } else if (messageData.callId) {
+      const hist = this.teamCallHistory.find(h => h.id === messageData.callId);
+      if (hist) {
+        if (!Array.isArray(hist.messages)) hist.messages = [];
+        hist.messages.push(msg);
+      }
+    }
+
+    return msg;
+  }
+
+  getCallChatMessages(team: string, callId?: string): any[] {
+    const tLower = (team || 'Professores').trim().toLowerCase();
+    if (callId) {
+      const active = Array.from(this.activeTeamCalls.values()).find((c: any) => c.id === callId);
+      if (active && Array.isArray(active.messages)) return active.messages;
+      const hist = this.teamCallHistory.find(h => h.id === callId);
+      if (hist && Array.isArray(hist.messages)) return hist.messages;
+    }
+    const call = this.activeTeamCalls.get(tLower);
+    return (call && Array.isArray(call.messages)) ? call.messages : [];
+  }
+
+  getTeamCallHistory(team?: string): any[] {
+    if (!team) return this.teamCallHistory;
+    const tLower = team.trim().toLowerCase();
+    return this.teamCallHistory.filter(h => !h.team || h.team.trim().toLowerCase() === tLower);
+  }
+
+  getTeamCallHistoryDetail(callId: string): any | null {
+    const item = this.teamCallHistory.find(h => h.id === callId);
+    if (item) return item;
+    const active = Array.from(this.activeTeamCalls.values()).find((c: any) => c.id === callId);
+    return active || null;
   }
 
   getTeamNotifications(team?: string): any[] {

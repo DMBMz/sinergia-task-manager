@@ -2157,6 +2157,21 @@
           <div id="scheduledMeetingsContainer">
             <!-- Gerado via JavaScript: renderScheduledMeetingsList() -->
           </div>
+
+          <!-- Histórico de Chamadas Concluídas (Sprint 3 / US18) -->
+          <div style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed #CBD5E1;">
+            <div style="display: flex; justify-content: space-between; align-items: center; cursor: pointer;" onclick="toggleMeetingHistorySection()">
+              <div style="display: flex; align-items: center; gap: 5px;">
+                <span style="font-size: 11px;">📜</span>
+                <strong style="font-size: 11px; color: #475569;">Histórico de Chamadas:</strong>
+                <span id="meetingHistoryCountBadge" style="background: #EFF6FF; color: #2563EB; font-size: 9px; font-weight: 700; padding: 1px 6px; border-radius: 9999px;">0</span>
+              </div>
+              <span id="meetingHistoryToggleIcon" style="font-size: 10px; color: #64748B;">Ver ▾</span>
+            </div>
+            <div id="meetingHistoryContainer" style="display: none; flex-direction: column; gap: 6px; margin-top: 8px;">
+              <!-- Renderizado via JavaScript: renderMeetingHistoryList() -->
+            </div>
+          </div>
         </div>
 
         <!-- CARD DEDICADO: GOOGLE AGENDA & SINCRONIZAÇÃO DE ENTREGAS -->
@@ -3974,6 +3989,12 @@
               🔔
             </button>
 
+            <!-- Chat da Chamada com Badge de Mensagens -->
+            <button type="button" id="btnActiveCallChat" onclick="toggleActiveCallChat()" style="position: relative; width: 44px; height: 44px; border-radius: 50%; border: none; background: #1E293B; color: #F8FAFC; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s;" title="Chat da Reunião">
+              💬
+              <span id="callChatUnreadBadge" style="display: none; position: absolute; top: -3px; right: -3px; background: #EF4444; color: #FFFFFF; font-size: 9px; font-weight: 800; width: 17px; height: 17px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid #0B0F19;">1</span>
+            </button>
+
             <!-- Botão Sair da Chamada (Apenas para este usuário, não encerra para a equipe) -->
             <button type="button" onclick="leaveActiveCall()" style="height: 44px; padding: 0 16px; border-radius: 22px; border: none; background: #EF4444; color: #FFFFFF; font-size: 12px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.45); transition: transform 0.15s;" title="Sair da Chamada">
               <span>📞 Sair</span>
@@ -3983,6 +4004,44 @@
             <button type="button" id="btnAdminEndCallForAll" onclick="endCallForEveryone()" style="display: none; height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid #7F1D1D; background: #450A0A; color: #FCA5A5; font-size: 11px; font-weight: 700; cursor: pointer; align-items: center; justify-content: center; gap: 4px;" title="Encerrar para Todos (Admin)">
               <span>🛑 Encerrar p/ Todos</span>
             </button>
+          </div>
+
+          <!-- Painel Deslizante de Chat da Chamada (Ao Vivo) -->
+          <div id="callChatPanel" style="display: none; flex-direction: column; height: 260px; margin-top: 12px; background: #0F172A; border: 1px solid #1E293B; border-radius: 12px; overflow: hidden; text-align: left;">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 7px 12px; background: #1E293B; border-bottom: 1px solid #334155;">
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="font-size: 13px;">💬</span>
+                <strong style="font-size: 11.5px; color: #F8FAFC;">Chat da Chamada</strong>
+                <span id="callChatMsgCount" style="font-size: 9px; background: #334155; color: #94A3B8; padding: 1px 6px; border-radius: 9999px;">0</span>
+              </div>
+              <button type="button" onclick="toggleActiveCallChat()" style="background: none; border: none; color: #94A3B8; font-size: 14px; cursor: pointer;">✕</button>
+            </div>
+            
+            <!-- Feed de Mensagens do Chat -->
+            <div id="callChatMessagesFeed" style="flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+              <span style="font-size: 10.5px; color: #64748B; text-align: center; font-style: italic;">Nenhuma mensagem ainda. Envie uma mensagem ou anexe arquivos e fotos.</span>
+            </div>
+
+            <!-- Preview de Anexo em Rascunho -->
+            <div id="callChatDraftAttachment" style="display: none; align-items: center; justify-content: space-between; background: #1E293B; padding: 5px 10px; font-size: 10px; color: #38BDF8; border-top: 1px solid #334155;">
+              <div style="display: flex; align-items: center; gap: 5px; overflow: hidden;">
+                <span>📎</span>
+                <span id="callChatDraftAttachmentName" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; font-weight: 600;"></span>
+              </div>
+              <button type="button" onclick="cancelCallChatDraftAttachment()" style="background: none; border: none; color: #EF4444; font-weight: bold; cursor: pointer; padding: 2px 6px;">✕</button>
+            </div>
+
+            <!-- Barra de Input de Mensagem -->
+            <div style="display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: #131B2E; border-top: 1px solid #1E293B;">
+              <label title="Anexar Foto ou Arquivo" style="cursor: pointer; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: #1E293B; color: #38BDF8; flex-shrink: 0;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                <input type="file" id="callChatFileInput" onchange="handleSelectCallChatFile(this)" style="display: none;">
+              </label>
+              <input type="text" id="callChatTextInput" placeholder="Mensagem na reunião..." style="flex: 1; background: transparent; border: none; outline: none; color: #F8FAFC; font-size: 11px;" onkeydown="if(event.key==='Enter'){event.preventDefault(); sendCallChatMessage();}">
+              <button type="button" onclick="sendCallChatMessage()" style="width: 32px; height: 32px; border-radius: 50%; background: #2563EB; color: #FFFFFF; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -4031,7 +4090,46 @@
         </div>
       </div>
 
-      <!-- MODAL PEER REVIEW (US33) -->
+      <!-- MODAL DETALHES DO HISTÓRICO DE REUNIÃO (US18: Participantes, Duração, Chat & Anexos) -->
+      <div id="modalMeetingHistoryDetail" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="max-width: 480px; max-height: 85vh; display: flex; flex-direction: column;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 18px;">📜</span>
+              <div>
+                <strong style="font-size: 13.5px; color: #0F172A; display: block;" id="histDetailTitle">Alinhamento de Equipe</strong>
+                <span style="font-size: 10.5px; color: #64748B;" id="histDetailSubtitle">01/12/2026 às 14:00 • 15min</span>
+              </div>
+            </div>
+            <button type="button" onclick="closeMeetingHistoryDetail()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748B;">✕</button>
+          </div>
+
+          <!-- Participantes que Estiveram Conectados -->
+          <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px; margin-bottom: 12px;">
+            <div style="font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 6px;">👥 Quem Participou (<span id="histDetailParticipantsCount">0</span>):</div>
+            <div id="histDetailParticipantsList" style="display: flex; flex-wrap: wrap; gap: 6px;">
+              <!-- Avatares gerados via JS -->
+            </div>
+          </div>
+
+          <!-- Chat e Anexos da Reunião -->
+          <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px;">
+            <div style="padding: 8px 12px; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; font-size: 11.5px; font-weight: 700; color: #1E293B; display: flex; align-items: center; gap: 6px;">
+              <span>💬</span>
+              <span>Mensagens, Fotos & Anexos Compartilhados:</span>
+            </div>
+            <div id="histDetailMessagesFeed" style="flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; max-height: 260px;">
+              <!-- Mensagens geradas via JS -->
+            </div>
+          </div>
+
+          <div>
+            <button type="button" onclick="closeMeetingHistoryDetail()" style="width: 100%; padding: 9px; border-radius: 8px; border: 1px solid var(--border); background: #F1F5F9; color: #475569; font-size: 11.5px; font-weight: 700; cursor: pointer;">
+              Fechar
+            </button>
+          </div>
+        </div>
+      </div>
       <div id="modalPeerReview" class="modal-overlay" style="display: none;">
         <div class="modal-card" style="max-width: 440px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
@@ -15583,6 +15681,13 @@
     let lastKnownCallStartedAt = null;
     let isCurrentlyInCall = false;
 
+    // Estado do Chat e Histórico de Reuniões (Sprint 3 / US18)
+    let isCallChatOpen = false;
+    let activeCallChatMessages = [];
+    let callChatPollInterval = null;
+    let callChatDraftAttachment = null;
+    let activeHistoryCallData = null;
+
     // A. Abrir Lobby Pré-Chamada
     function openCallLobby(meetingTitle = 'Reunião de Equipe') {
       activeCallTitle = meetingTitle;
@@ -15986,6 +16091,20 @@
       const selfName = document.getElementById('webrtcSelfName');
       if (selfName) selfName.innerText = curUser.name || 'Você';
 
+      // Resetar estado do chat da chamada
+      isCallChatOpen = false;
+      activeCallChatMessages = [];
+      callChatDraftAttachment = null;
+      const chatPanel = document.getElementById('callChatPanel');
+      if (chatPanel) chatPanel.style.display = 'none';
+      const chatBadge = document.getElementById('callChatUnreadBadge');
+      if (chatBadge) chatBadge.style.display = 'none';
+      const draftBar = document.getElementById('callChatDraftAttachment');
+      if (draftBar) draftBar.style.display = 'none';
+      if (callChatPollInterval) clearInterval(callChatPollInterval);
+      callChatPollInterval = setInterval(pollCallChatMessages, 1500);
+      pollCallChatMessages();
+
       modal.style.display = 'flex';
 
       // 1. Obter áudio do microfone para a chamada
@@ -16112,6 +16231,10 @@
       isCurrentlyInCall = false;
       if (currentWebRtcCallInterval) clearInterval(currentWebRtcCallInterval);
       if (callSignalInterval) clearInterval(callSignalInterval);
+      if (callChatPollInterval) clearInterval(callChatPollInterval);
+      isCallChatOpen = false;
+      const chatPanel = document.getElementById('callChatPanel');
+      if (chatPanel) chatPanel.style.display = 'none';
       stopVoiceActivityDetection();
 
       if (peerConnection) {
@@ -16162,6 +16285,7 @@
         showToast('🚪 Você saiu da chamada.');
       }
 
+      setTimeout(() => loadTeamMeetingHistory(), 600);
       triggerHaptic(20);
     }
 
@@ -16181,6 +16305,7 @@
       } catch (e) {}
 
       leaveActiveCall(false);
+      setTimeout(() => loadTeamMeetingHistory(), 600);
       showToast('🛑 Chamada encerrada para todos pelo administrador.');
     }
 
@@ -16742,13 +16867,422 @@
       }
     }
 
+    // -------------------------------------------------------------------------
+    // CHAT DA CHAMADA AO VIVO & HISTÓRICO DE REUNIÕES (US18: Texto, Fotos e Anexos)
+    // -------------------------------------------------------------------------
+    function toggleActiveCallChat() {
+      const panel = document.getElementById('callChatPanel');
+      const badge = document.getElementById('callChatUnreadBadge');
+      if (!panel) return;
+      isCallChatOpen = (panel.style.display === 'none' || !panel.style.display);
+      panel.style.display = isCallChatOpen ? 'flex' : 'none';
+      if (isCallChatOpen) {
+        if (badge) {
+          badge.style.display = 'none';
+          badge.innerText = '0';
+        }
+        scrollCallChatToBottom();
+        const input = document.getElementById('callChatTextInput');
+        if (input) setTimeout(() => input.focus(), 100);
+      }
+      triggerHaptic(10);
+    }
+
+    function scrollCallChatToBottom() {
+      const feed = document.getElementById('callChatMessagesFeed');
+      if (feed) {
+        setTimeout(() => { feed.scrollTop = feed.scrollHeight; }, 50);
+      }
+    }
+
+    async function pollCallChatMessages() {
+      if (!isCurrentlyInCall) return;
+      const db = getDB();
+      const teamName = db.currentTeam || 'Professores';
+      const curUserName = (db.currentUser && db.currentUser.name) || 'Você';
+
+      try {
+        const res = await apiFetch(`/team/call/chat?team=${encodeURIComponent(teamName)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.messages)) {
+            const prevCount = activeCallChatMessages.length;
+            const newCount = data.messages.length;
+            activeCallChatMessages = data.messages;
+            renderCallChatMessagesFeed(data.messages);
+
+            // Se o chat estiver fechado e novas mensagens chegarem de outra pessoa
+            if (!isCallChatOpen && newCount > prevCount) {
+              const diff = newCount - prevCount;
+              const lastMsg = data.messages[newCount - 1];
+              if (lastMsg && lastMsg.senderName !== curUserName) {
+                const badge = document.getElementById('callChatUnreadBadge');
+                if (badge) {
+                  badge.innerText = String(diff);
+                  badge.style.display = 'flex';
+                }
+                showToast(`💬 ${lastMsg.senderName}: ${lastMsg.text || 'anexou um arquivo'}`);
+                triggerHaptic(20);
+              }
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function handleSelectCallChatFile(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+
+      const isImg = file.type.startsWith('image/');
+      let fileUrl = null;
+      if (isImg) {
+        fileUrl = await compressImageToDataUrl(file);
+      }
+      if (!fileUrl) {
+        fileUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (e) => resolve(e.target.result);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(file);
+        });
+      }
+
+      callChatDraftAttachment = {
+        name: file.name,
+        size: formatFileSize(file.size),
+        type: file.type,
+        dataUrl: fileUrl
+      };
+
+      const draftBar = document.getElementById('callChatDraftAttachment');
+      const nameEl = document.getElementById('callChatDraftAttachmentName');
+      if (nameEl) nameEl.innerText = `${file.name} (${formatFileSize(file.size)})`;
+      if (draftBar) draftBar.style.display = 'flex';
+      input.value = '';
+    }
+
+    function cancelCallChatDraftAttachment() {
+      callChatDraftAttachment = null;
+      const draftBar = document.getElementById('callChatDraftAttachment');
+      if (draftBar) draftBar.style.display = 'none';
+    }
+
+    async function sendCallChatMessage() {
+      const textInput = document.getElementById('callChatTextInput');
+      const text = textInput ? textInput.value.trim() : '';
+      if (!text && !callChatDraftAttachment) return;
+
+      const db = getDB();
+      const teamName = db.currentTeam || 'Professores';
+      const curUser = db.currentUser || { name: 'Você' };
+      const curUserName = curUser.name || 'Você';
+      const curUserAvatar = resolveUserPhoto(curUserName, curUser.avatar || curUser.avatarUrl);
+
+      const payload = {
+        team: teamName,
+        senderName: curUserName,
+        senderAvatar: curUserAvatar,
+        text: text,
+        attachmentUrl: callChatDraftAttachment ? callChatDraftAttachment.dataUrl : null,
+        attachmentName: callChatDraftAttachment ? callChatDraftAttachment.name : null,
+        attachmentType: callChatDraftAttachment ? callChatDraftAttachment.type : null,
+        attachmentSize: callChatDraftAttachment ? callChatDraftAttachment.size : null
+      };
+
+      if (textInput) textInput.value = '';
+      cancelCallChatDraftAttachment();
+
+      // Adiciona na visualização local
+      const localMsg = {
+        id: 'msg-' + Date.now(),
+        ...payload,
+        createdAt: new Date().toISOString()
+      };
+      activeCallChatMessages.push(localMsg);
+      renderCallChatMessagesFeed(activeCallChatMessages);
+      scrollCallChatToBottom();
+      triggerHaptic(10);
+
+      try {
+        await apiFetch('/team/call/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {
+        console.warn('[Call Chat Send Error]', err);
+      }
+    }
+
+    function renderCallChatMessagesFeed(messages) {
+      const feed = document.getElementById('callChatMessagesFeed');
+      const countEl = document.getElementById('callChatMsgCount');
+      if (!feed) return;
+      if (countEl) countEl.innerText = String(messages.length);
+
+      if (!messages || messages.length === 0) {
+        feed.innerHTML = `<span style="font-size: 10.5px; color: #64748B; text-align: center; font-style: italic; margin: auto;">Nenhuma mensagem ainda. Envie uma mensagem ou anexe arquivos e fotos.</span>`;
+        return;
+      }
+
+      const db = getDB();
+      const curUserName = (db.currentUser && db.currentUser.name) || 'Você';
+
+      feed.innerHTML = messages.map(m => {
+        const isMe = m.senderName === curUserName || m.senderName === 'Você';
+        const photo = resolveUserPhoto(m.senderName, m.senderAvatar);
+        const timeStr = m.createdAt ? new Date(m.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+        const isImg = m.attachmentType && m.attachmentType.startsWith('image/');
+
+        let attachmentHtml = '';
+        if (m.attachmentUrl) {
+          if (isImg) {
+            attachmentHtml = `
+              <div style="margin-top: 5px;">
+                <img src="${m.attachmentUrl}" style="max-width: 100%; max-height: 140px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); object-fit: cover; cursor: pointer;" onclick="openImagePreview('${m.attachmentUrl}', '${escapeHtml(m.attachmentName || 'Imagem')}')">
+              </div>
+            `;
+          } else {
+            attachmentHtml = `
+              <a href="${m.attachmentUrl}" download="${escapeHtml(m.attachmentName || 'arquivo')}" style="margin-top: 5px; display: inline-flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 4px 8px; font-size: 10px; color: #38BDF8; text-decoration: none; max-width: 100%;">
+                <span>📎</span>
+                <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px;">${escapeHtml(m.attachmentName || 'Arquivo')}</span>
+                <span style="color: #94A3B8; font-size: 8.5px;">${m.attachmentSize ? `(${m.attachmentSize})` : ''}</span>
+              </a>
+            `;
+          }
+        }
+
+        return `
+          <div style="display: flex; gap: 6px; ${isMe ? 'flex-direction: row-reverse;' : ''} align-items: flex-start;">
+            <img src="${photo}" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 1px solid ${isMe ? '#2563EB' : '#475569'}; flex-shrink: 0; margin-top: 2px;">
+            <div style="max-width: 78%; background: ${isMe ? '#1D4ED8' : '#1E293B'}; border: 1px solid ${isMe ? '#2563EB' : '#334155'}; border-radius: ${isMe ? '10px 2px 10px 10px' : '2px 10px 10px 10px'}; padding: 6px 9px; color: #F8FAFC;">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 2px;">
+                <strong style="font-size: 10px; color: ${isMe ? '#93C5FD' : '#38BDF8'};">${escapeHtml(m.senderName)}</strong>
+                <span style="font-size: 8.5px; color: ${isMe ? '#DBEAFE' : '#94A3B8'};">${timeStr}</span>
+              </div>
+              ${m.text ? `<div style="font-size: 11px; word-break: break-word; line-height: 1.35;">${escapeHtml(m.text)}</div>` : ''}
+              ${attachmentHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openImagePreview(url, title = 'Imagem') {
+      if (!url) return;
+      const win = window.open();
+      if (win) {
+        win.document.write(`<html><head><title>${escapeHtml(title)}</title><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh;"><img src="${url}" style="max-width:100%;max-height:100%;object-fit:contain;"></body></html>`);
+      }
+    }
+
+    function toggleMeetingHistorySection() {
+      const container = document.getElementById('meetingHistoryContainer');
+      const icon = document.getElementById('meetingHistoryToggleIcon');
+      if (!container) return;
+      const isHidden = container.style.display === 'none';
+      container.style.display = isHidden ? 'flex' : 'none';
+      if (icon) icon.innerText = isHidden ? 'Ocultar ▴' : 'Ver ▾';
+      if (isHidden) {
+        loadTeamMeetingHistory();
+      }
+      triggerHaptic(10);
+    }
+
+    async function loadTeamMeetingHistory() {
+      const db = getDB();
+      const teamName = db.currentTeam || 'Professores';
+      let history = db.meetingHistory || [];
+
+      try {
+        const res = await apiFetch(`/team/call/history?team=${encodeURIComponent(teamName)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.history) && data.history.length > 0) {
+            history = data.history;
+            db.meetingHistory = history;
+            saveDB(db, false);
+          }
+        }
+      } catch (e) {}
+
+      renderMeetingHistoryList(history);
+    }
+
+    function renderMeetingHistoryList(history) {
+      const container = document.getElementById('meetingHistoryContainer');
+      const badge = document.getElementById('meetingHistoryCountBadge');
+      if (!container) return;
+
+      const list = Array.isArray(history) ? history : [];
+      if (badge) badge.innerText = String(list.length);
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div style="background: #F8FAFC; border: 1px dashed #E2E8F0; border-radius: 8px; padding: 8px; text-align: center; font-size: 10.5px; color: #94A3B8;">
+            Nenhuma reunião gravada no histórico ainda.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(m => {
+        const start = new Date(m.startedAt);
+        const dateStr = start.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+        const timeStr = start.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        const mins = Math.max(1, Math.round((m.durationSeconds || 60) / 60));
+        const participants = Array.isArray(m.participants) ? m.participants : [];
+        const msgCount = Array.isArray(m.messages) ? m.messages.length : 0;
+
+        return `
+          <div style="background: #FFFFFF; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+            <div style="min-width: 0; flex: 1;">
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <strong style="font-size: 11.5px; color: #1E293B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(m.meetingTitle || 'Reunião')}</strong>
+                <span style="font-size: 9px; background: #F1F5F9; color: #475569; padding: 1px 5px; border-radius: 4px; font-weight: 600;">${mins} min</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 10px; color: #64748B;">
+                <span>📅 ${dateStr} às ${timeStr}</span>
+                <span>•</span>
+                <span>👥 ${participants.length} participante${participants.length === 1 ? '' : 's'}</span>
+              </div>
+            </div>
+            <button type="button" onclick="openMeetingHistoryDetail('${m.id}')" style="display: inline-flex; align-items: center; gap: 4px; background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; border-radius: 6px; padding: 5px 8px; font-size: 10.5px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0;">
+              <span>💬 Chat & Anexos</span>
+              ${msgCount > 0 ? `<span style="background: #2563EB; color: #FFF; font-size: 8.5px; padding: 0 4px; border-radius: 9999px;">${msgCount}</span>` : ''}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function openMeetingHistoryDetail(callId) {
+      const modal = document.getElementById('modalMeetingHistoryDetail');
+      if (!modal) return;
+
+      const db = getDB();
+      let call = (db.meetingHistory || []).find(h => h.id === callId);
+
+      try {
+        const res = await apiFetch(`/team/call/history/${encodeURIComponent(callId)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.call) call = data.call;
+        }
+      } catch (e) {}
+
+      if (!call) {
+        showToast('Detalhes da reunião não encontrados.');
+        return;
+      }
+
+      activeHistoryCallData = call;
+
+      const titleEl = document.getElementById('histDetailTitle');
+      const subEl = document.getElementById('histDetailSubtitle');
+      const countEl = document.getElementById('histDetailParticipantsCount');
+      const partListEl = document.getElementById('histDetailParticipantsList');
+      const feedEl = document.getElementById('histDetailMessagesFeed');
+
+      const start = new Date(call.startedAt);
+      const dateStr = start.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+      const timeStr = start.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const mins = Math.max(1, Math.round((call.durationSeconds || 60) / 60));
+
+      if (titleEl) titleEl.innerText = call.meetingTitle || 'Reunião de Equipe';
+      if (subEl) subEl.innerText = `${dateStr} às ${timeStr} • Duração: ${mins} minuto${mins === 1 ? '' : 's'}`;
+
+      const participants = Array.isArray(call.participants) ? call.participants : [];
+      if (countEl) countEl.innerText = String(participants.length);
+
+      if (partListEl) {
+        if (participants.length === 0) {
+          partListEl.innerHTML = `<span style="font-size: 10.5px; color: #94A3B8;">Nenhum participante registrado.</span>`;
+        } else {
+          partListEl.innerHTML = participants.map(p => {
+            const photo = resolveUserPhoto(p.name, p.avatar);
+            return `
+              <div style="display: flex; align-items: center; gap: 5px; background: #FFFFFF; border: 1px solid var(--border); border-radius: 9999px; padding: 2px 8px 2px 3px;">
+                <img src="${photo}" style="width: 20px; height: 20px; border-radius: 50%; object-fit: cover;">
+                <span style="font-size: 11px; font-weight: 600; color: #334155;">${escapeHtml(p.name)}</span>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      const messages = Array.isArray(call.messages) ? call.messages : [];
+      if (feedEl) {
+        if (messages.length === 0) {
+          feedEl.innerHTML = `
+            <div style="text-align: center; padding: 20px 10px; color: #94A3B8; font-size: 11px; font-style: italic;">
+              Nenhuma mensagem ou arquivo foi compartilhado durante esta chamada.
+            </div>
+          `;
+        } else {
+          feedEl.innerHTML = messages.map(m => {
+            const photo = resolveUserPhoto(m.senderName, m.senderAvatar);
+            const timeStr = m.createdAt ? new Date(m.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+            const isImg = m.attachmentType && m.attachmentType.startsWith('image/');
+
+            let attachmentHtml = '';
+            if (m.attachmentUrl) {
+              if (isImg) {
+                attachmentHtml = `
+                  <div style="margin-top: 6px;">
+                    <img src="${m.attachmentUrl}" style="max-width: 100%; max-height: 180px; border-radius: 8px; border: 1px solid #E2E8F0; object-fit: cover; cursor: pointer;" onclick="openImagePreview('${m.attachmentUrl}', '${escapeHtml(m.attachmentName || 'Imagem')}')">
+                  </div>
+                `;
+              } else {
+                attachmentHtml = `
+                  <a href="${m.attachmentUrl}" download="${escapeHtml(m.attachmentName || 'arquivo')}" style="margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 6px; padding: 5px 10px; font-size: 10.5px; color: #2563EB; text-decoration: none; max-width: 100%;">
+                    <span>📎</span>
+                    <span style="font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px;">${escapeHtml(m.attachmentName || 'Arquivo')}</span>
+                    <span style="color: #64748B; font-size: 9px;">${m.attachmentSize ? `(${m.attachmentSize})` : ''}</span>
+                    <span style="color: #10B981; font-weight: bold; margin-left: auto;">↓</span>
+                  </a>
+                `;
+              }
+            }
+
+            return `
+              <div style="display: flex; gap: 8px; align-items: flex-start; background: #F8FAFC; border: 1px solid #F1F5F9; border-radius: 10px; padding: 8px 10px;">
+                <img src="${photo}" style="width: 26px; height: 26px; border-radius: 50%; object-fit: cover; border: 1.5px solid #CBD5E1; flex-shrink: 0; margin-top: 1px;">
+                <div style="flex: 1; min-width: 0;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+                    <strong style="font-size: 11px; color: #0F172A;">${escapeHtml(m.senderName)}</strong>
+                    <span style="font-size: 9px; color: #94A3B8;">${timeStr}</span>
+                  </div>
+                  ${m.text ? `<div style="font-size: 11.5px; color: #334155; line-height: 1.4; word-break: break-word;">${escapeHtml(m.text)}</div>` : ''}
+                  ${attachmentHtml}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      modal.style.display = 'flex';
+      triggerHaptic(15);
+    }
+
+    function closeMeetingHistoryDetail() {
+      const modal = document.getElementById('modalMeetingHistoryDetail');
+      if (modal) modal.style.display = 'none';
+      activeHistoryCallData = null;
+    }
+
     // Inicialização ao carregar
     window.addEventListener('DOMContentLoaded', () => {
       renderScheduledMeetingsList();
+      loadTeamMeetingHistory();
       startLiveTeamSyncPolling();
     });
     if (document.readyState === 'complete' || document.readyState === 'interactive') {
       renderScheduledMeetingsList();
+      loadTeamMeetingHistory();
       startLiveTeamSyncPolling();
     }
 
