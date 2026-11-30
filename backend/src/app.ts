@@ -467,5 +467,38 @@ export function createApp() {
     return res.json({ success: true, notifications });
   });
 
+  // US17: Download Oficial de Arquivo de Calendário .ics RFC 5545 (Compatível com Android DownloadManager)
+  const icsDownloadMap = new Map<string, { content: string; filename: string; expiresAt: number }>();
+
+  app.post('/api/v1/calendar/export-ics', (req, res) => {
+    const { icsContent, filename = 'sinergia-minhas-tarefas.ics' } = req.body;
+    if (!icsContent) return res.status(400).json({ success: false, error: 'Conteúdo ICS ausente.' });
+    const downloadId = Math.random().toString(36).substring(2, 10);
+    const safeFilename = String(filename).replace(/[^a-zA-Z0-9._-]/g, '_');
+    icsDownloadMap.set(downloadId, {
+      content: String(icsContent),
+      filename: safeFilename,
+      expiresAt: Date.now() + 15 * 60 * 1000 // 15 minutos
+    });
+    const now = Date.now();
+    for (const [key, val] of icsDownloadMap.entries()) {
+      if (val.expiresAt < now) icsDownloadMap.delete(key);
+    }
+    return res.json({
+      success: true,
+      downloadUrl: `/api/v1/calendar/download/${downloadId}/${safeFilename}`
+    });
+  });
+
+  app.get('/api/v1/calendar/download/:id/:filename?', (req, res) => {
+    const item = icsDownloadMap.get(req.params.id);
+    if (!item) {
+      return res.status(404).send('Arquivo expirado ou não encontrado. Por favor, exporte novamente pelo aplicativo.');
+    }
+    res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${item.filename}"`);
+    return res.send(item.content);
+  });
+
   return app;
 }

@@ -15557,8 +15557,26 @@
         const icsString = icsContent.join('\r\n');
         const filename = `sinergia-minhas-tarefas-${new Date().toISOString().slice(0, 10)}.ics`;
 
-        // 1. Tentar Compartilhamento Nativo no Android (abre seletor do sistema com Google Agenda, Drive, etc.)
-        let sharedNatively = false;
+        // 1. Gera download oficial via Backend (Dispara o DownloadManager nativo do Android em /storage/emulated/0/Download/)
+        showToast(`⏳ Preparando "${filename}" com ${myTasks.length} tarefas...`);
+        try {
+          const res = await apiFetch('/calendar/export-ics', {
+            method: 'POST',
+            body: JSON.stringify({ icsContent: icsString, filename })
+          });
+          const data = await res.json();
+          if (data && data.success && data.downloadUrl) {
+            const backendOrigin = apiBaseUrl.replace(/\/api\/v1\/?$/, '');
+            const fullDownloadUrl = `${backendOrigin}${data.downloadUrl}`;
+            openExternalUrl(fullDownloadUrl);
+            showToast(`📥 Download iniciado! Verifique na barra de notificações.`);
+            return;
+          }
+        } catch (apiErr) {
+          console.warn('[Backend Calendar Export Error, trying local fallback]', apiErr);
+        }
+
+        // 2. Fallback: Compartilhamento ou Data URI
         if (navigator.share) {
           try {
             const file = new File([icsString], filename, { type: 'text/calendar' });
@@ -15568,30 +15586,28 @@
                 text: `${myTasks.length} tarefas atribuídas no Sinergia para sua agenda.`,
                 files: [file]
               });
-              sharedNatively = true;
+              showToast(`📅 Arquivo compartilhado! Selecione o Google Agenda para importar.`);
+              return;
             }
           } catch (shareErr) {
             console.log('[Share error or canceled]', shareErr);
           }
         }
 
-        // 2. Fallback de Download padrão
-        if (!sharedNatively) {
-          try {
-            const blob = new Blob([icsString], { type: 'text/calendar;charset=utf-8;' });
-            const link = document.createElement('a');
-            link.href = URL.createObjectURL(blob);
-            link.setAttribute('download', filename);
-            document.body.appendChild(link);
-            link.click();
-            setTimeout(() => document.body.removeChild(link), 300);
-          } catch (e) {
-            const dataUri = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(icsString);
-            window.open(dataUri, '_system');
-          }
+        // 3. Fallback de Download Local
+        try {
+          const blob = new Blob([icsString], { type: 'text/calendar;charset=utf-8;' });
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(blob);
+          link.setAttribute('download', filename);
+          document.body.appendChild(link);
+          link.click();
+          setTimeout(() => document.body.removeChild(link), 300);
+          showToast(`📥 Arquivo "${filename}" gerado!`);
+        } catch (e) {
+          const dataUri = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(icsString);
+          openExternalUrl(dataUri);
         }
-
-        showToast(`📅 ${myTasks.length} tarefas exportadas para "${filename}"!`);
       } catch (err) {
         console.error('[Export Tasks Error]', err);
         showToast('⚠️ Erro ao exportar tarefas: ' + err.message);
