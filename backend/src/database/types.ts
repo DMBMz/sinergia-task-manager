@@ -11,7 +11,7 @@ export type ApprovalStatus = 'NONE' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTE
 export type CostType = 'FIXED' | 'HOURLY';
 export type ConditionType = 'SUPPLIER' | 'CLIENT' | 'BUDGET' | 'MATERIAL' | 'OTHER';
 export type AuditAccessType = 'VIEW' | 'EDIT' | 'EXPORT' | 'PERMISSION_CHANGE';
-export type ActivityActionType = 'CREATE' | 'UPDATE' | 'DELETE' | 'COMPLETE' | 'APPROVE' | 'REJECT' | 'COMMENT' | 'REORDER';
+export type ActivityActionType = 'CREATE' | 'UPDATE' | 'DELETE' | 'COMPLETE' | 'APPROVE' | 'REJECT' | 'COMMENT' | 'REORDER' | 'REASSIGN';
 export type GoalPeriod = 'DAILY' | 'WEEKLY' | 'MONTHLY';
 export type ReviewStatus = 'PENDING' | 'APPROVED' | 'CHANGES_REQUESTED';
 

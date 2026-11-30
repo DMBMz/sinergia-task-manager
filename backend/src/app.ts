@@ -121,6 +121,7 @@ export function createApp() {
 
   // US27 (BE-27.2): Feed de Atividades e Logs de Auditoria
   app.get('/api/v1/projects/activity-feed/:projectId?', (req, res) => projectsController.getActivityFeed(req, res));
+  app.post('/api/v1/projects/activity-log', (req, res) => projectsController.createActivityLog(req, res));
   app.get('/api/v1/audit/logs', (req, res) => projectsController.getAuditLogs(req, res));
 
   // US29 (BE-29.2): Metas Pessoais

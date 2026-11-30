@@ -170,6 +170,24 @@ export class ProjectsController {
     }
   }
 
+  createActivityLog(req: Request, res: Response) {
+    try {
+      const { user, userId, userAvatar, action, actionType, taskId, projectId, details } = req.body;
+      const log = repository.addActivityLog({
+        projectId: projectId || 'proj-sinergia-001',
+        taskId: taskId || null,
+        userId: userId || 'user-anon',
+        userName: user || 'Membro do Time',
+        userAvatar: userAvatar || null,
+        actionType: actionType || 'UPDATE',
+        detailsJson: JSON.stringify({ message: action, details })
+      });
+      return res.status(201).json({ success: true, data: log });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, message: err.message });
+    }
+  }
+
   getAuditLogs(req: Request, res: Response) {
     try {
       const userId = req.query.userId as string;

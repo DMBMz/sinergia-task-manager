@@ -945,6 +945,24 @@ export class AppRepository {
     this.tasks.set(id, updated);
     this.logChange('tasks', id, 'updated');
 
+    // US27: Registra auditoria quando o responsável for alterado manualmente por um usuário
+    if (updated.assigneeName && existing.assigneeName && updated.assigneeName !== existing.assigneeName) {
+      this.addActivityLog({
+        projectId: existing.projectId || 'proj-sinergia-001',
+        taskId: id,
+        userId: updated.updatedById || data.userId || 'user-anon',
+        userName: updated.updatedByName || (data as any).userName || 'Membro do Time',
+        userAvatar: updated.updatedByAvatar || null,
+        actionType: 'REASSIGN',
+        detailsJson: JSON.stringify({
+          message: `Alterou o responsável da tarefa "${existing.title}" de "${existing.assigneeName}" para "${updated.assigneeName}"`,
+          from: existing.assigneeName,
+          to: updated.assigneeName,
+          taskTitle: existing.title
+        })
+      });
+    }
+
     prisma.task.update({
       where: { id },
       data: {

@@ -7610,7 +7610,7 @@
       const newStatus = statusEl ? statusEl.value : (task.status || 'PENDING');
 
       const assigneeEl = document.getElementById('editFullTaskAssignee');
-      const newAssignee = assigneeEl && assigneeEl.value ? assigneeEl.value : (task.assignee || 'Davi');
+      const newAssignee = assigneeEl && assigneeEl.value ? assigneeEl.value : (task.assignee || 'Equipe');
 
       const newEffort = parseFloat(document.getElementById('editFullTaskEffort').value) || 4;
       const dateVal = document.getElementById('editFullTaskDueDate').value;
@@ -7760,6 +7760,26 @@
 
       saveDB(db, true);
 
+      // US27: Registra log de auditoria permanente se houve alteração manual de responsável ou status
+      if (typeof recordActivityLog === 'function') {
+        if (prevAssigneeBeforeEdit && newAssignee && prevAssigneeBeforeEdit !== newAssignee) {
+          recordActivityLog(
+            'REASSIGN',
+            `Alterou o responsável da tarefa "${task.title}" de "${prevAssigneeBeforeEdit}" para "${newAssignee}"`,
+            task.id,
+            { from: prevAssigneeBeforeEdit, to: newAssignee }
+          );
+        }
+        if (prevStatusBeforeEdit && task.status && prevStatusBeforeEdit !== task.status) {
+          recordActivityLog(
+            'UPDATE',
+            `Alterou o status da tarefa "${task.title}" de "${prevStatusBeforeEdit}" para "${task.status}"`,
+            task.id,
+            { from: prevStatusBeforeEdit, to: task.status }
+          );
+        }
+      }
+
       // Envia atualização e desbloqueio para API backend
       apiFetch(`/tasks/${task.id}`, {
         method: 'PUT',
@@ -7858,6 +7878,11 @@
         db.deletedTasks.push(taskId);
       }
       saveDB(db, false);
+
+      // US27: Registra log de auditoria permanente na exclusão
+      if (typeof recordActivityLog === 'function') {
+        recordActivityLog('DELETE', `Excluiu a tarefa "${title}"`, taskId);
+      }
 
       // Fecha modais e volta ao dashboard
       closeModal('modalEditFullTask');
@@ -9169,6 +9194,15 @@
 
         saveDB(db, true);
 
+        // US27: Registra log de auditoria permanente na criação da tarefa
+        if (typeof recordActivityLog === 'function') {
+          recordActivityLog(
+            'CREATE',
+            `Criou a tarefa "${newTask.title}" (Responsável: ${selectedAssignee || 'Equipe'})`,
+            newTask.id
+          );
+        }
+
         // Envia criação para o backend via API assíncrona
         apiFetch('/tasks', {
           method: 'POST',
@@ -9551,105 +9585,9 @@
         defaultInviteRole: document.getElementById('newTeamDefaultRoleSelect')?.value || 'EDIT',
         aiAutoAssign: aiEl ? Boolean(aiEl.checked) : false,
         requireAssignmentAccept: accEl ? Boolean(accEl.checked) : false,
-        blockPendingDependencies: dagEl ? Boolean(dagEl.checked) : false,
-        autoUrgentNotify: autoEl ? Boolean(autoEl.checked) : false
+        blockPendingDependencies: dagEl ? Boolean(dagEl.checked) : true,
+        autoUrgentNotify: autoEl ? Boolean(autoEl.checked) : true
       };
-    }
-
-    function syncTeamSettingsPoliciesAndAutomations(db, teamName, teamId, teamSettings) {
-      if (!db || !teamSettings) return;
-      savePersistentTeamSettings(teamName, teamId, teamSettings, db);
-      currentInviteRole = teamSettings.defaultInviteRole || 'EDIT';
-
-      const tKey = String(teamId || teamName || db.currentTeamId || db.currentTeam || 'default').trim().toLowerCase();
-      const defaultRuleId = `auto-default-${tKey}`;
-      if (!Array.isArray(db.automationRules)) db.automationRules = [];
-
-      if (teamSettings.autoUrgentNotify === false) {
-        // Remove qualquer regra padrão ou herdada se o preset de automação urgente foi desativado
-        db.automationRules = db.automationRules.filter(r => {
-          if (!r) return false;
-          const rId = String(r.id || '');
-          if (rId === 'auto-001' || rId === defaultRuleId || r._isDefaultPreset) return false;
-          return true;
-        });
-      } else {
-        if (typeof ensureDefaultAutomationRules === 'function') {
-          ensureDefaultAutomationRules(db);
-        }
-      }
-
-      // Se o bloqueio por dependências foi desativado, desbloqueia tarefas que estavam como BLOCKED neste time
-      if (teamSettings.blockPendingDependencies === false && Array.isArray(db.tasks)) {
-        db.tasks.forEach(t => {
-          if (isTaskInCurrentTeam(t, db) && t.status === 'BLOCKED') {
-            t.status = 'PENDING';
-          }
-        });
-      }
-    }
-
-    function openEditCurrentTeamSettings() {
-      const db = getDB();
-      const teamName = db.currentTeam || 'Meu Time';
-      const settings = getTeamSettings(db, teamName);
-      editingTeamSettingsMode = true;
-
-      const titleEl = document.getElementById('createTeamModalTitle');
-      const subEl = document.getElementById('createTeamModalSubtitle');
-      const btnEl = document.getElementById('btnSubmitCreateTeamModal');
-      if (titleEl) titleEl.innerText = `⚙️ Configurações: ${teamName}`;
-      if (subEl) subEl.innerText = 'Ajuste a capacidade semanal, ciclo de Sprint e políticas da equipe:';
-      if (btnEl) btnEl.innerText = 'Salvar Configurações da Equipe';
-
-      const nameIn = document.getElementById('newTeamNameInput');
-      if (nameIn) nameIn.value = teamName;
-      const descIn = document.getElementById('newTeamDescInput');
-      if (descIn) descIn.value = settings.description || '';
-      const whSel = document.getElementById('newTeamWeeklyHoursSelect');
-      if (whSel) whSel.value = String(settings.weeklyCapacityHours || 40);
-      const scSel = document.getElementById('newTeamSprintCycleSelect');
-      if (scSel) scSel.value = settings.sprintCycle || 'BIWEEKLY';
-      const drSel = document.getElementById('newTeamDefaultRoleSelect');
-      if (drSel) drSel.value = settings.defaultInviteRole || 'EDIT';
-
-      const aiCb = document.getElementById('newTeamPolicyAiToggle');
-      if (aiCb) aiCb.checked = Boolean(settings.aiAutoAssign);
-      const accCb = document.getElementById('newTeamPolicyAcceptToggle');
-      if (accCb) accCb.checked = Boolean(settings.requireAssignmentAccept);
-      const dagCb = document.getElementById('newTeamPolicyDagBlockToggle');
-      if (dagCb) dagCb.checked = Boolean(settings.blockPendingDependencies);
-      const autoCb = document.getElementById('newTeamPolicyAutoUrgentToggle');
-      if (autoCb) autoCb.checked = Boolean(settings.autoUrgentNotify);
-
-      document.getElementById('modalCreateTeam').style.display = 'flex';
-    }
-
-    function openCreateTeamModal() {
-      editingTeamSettingsMode = false;
-      const titleEl = document.getElementById('createTeamModalTitle');
-      const subEl = document.getElementById('createTeamModalSubtitle');
-      const btnEl = document.getElementById('btnSubmitCreateTeamModal');
-      if (titleEl) titleEl.innerText = 'Criar & Configurar Novo Time';
-      if (subEl) subEl.innerText = 'Defina o nome e as configurações base do seu time ou projeto:';
-      if (btnEl) btnEl.innerText = 'Criar e Começar';
-      const nameIn = document.getElementById('newTeamNameInput');
-      if (nameIn) nameIn.value = '';
-      const descIn = document.getElementById('newTeamDescInput');
-      if (descIn) descIn.value = '';
-      const whSel = document.getElementById('newTeamWeeklyHoursSelect');
-      if (whSel) whSel.value = '40';
-      const scSel = document.getElementById('newTeamSprintCycleSelect');
-      if (scSel) scSel.value = 'BIWEEKLY';
-      const drSel = document.getElementById('newTeamDefaultRoleSelect');
-      if (drSel) drSel.value = 'EDIT';
-      ['newTeamPolicyAiToggle', 'newTeamPolicyAcceptToggle', 'newTeamPolicyDagBlockToggle', 'newTeamPolicyAutoUrgentToggle'].forEach(id => {
-        const cb = document.getElementById(id);
-        if (cb) cb.checked = true;
-      });
-      document.getElementById('modalCreateTeam').style.display = 'flex';
-      const input = document.getElementById('newTeamNameInput');
-      if (input) input.focus();
     }
 
     async function submitCreateTeam() {
@@ -9678,6 +9616,7 @@
         showToast(`⚙️ Configurações da equipe "${curTeam}" (${teamSettings.weeklyCapacityHours}h/sem) salvas!`);
         return;
       }
+
       showToast('Criando time no PostgreSQL...');
 
       try {
@@ -9709,7 +9648,11 @@
           name: db.currentUser.name || 'Você',
           email: db.currentUser.email || '',
           role: 'ADMIN',
+          avatarUrl: db.currentUser.avatar || db.currentUser.avatarUrl || DEFAULT_PLACEHOLDER_AVATAR
         }] : [];
+        if (!db.teamMembersByTeam) db.teamMembersByTeam = {};
+        db.teamMembersByTeam[data.team.name] = creatorOnlyList;
+        db.teamMembersByTeam[newTeamKey] = creatorOnlyList;
         db.teamUsers = creatorOnlyList;
         db.allUsers = creatorOnlyList;
         projectMembersCache = [...creatorOnlyList];
@@ -10509,9 +10452,11 @@
               const priorityText = normalizePriorityToDisplay(st.priority);
               const { bg: pBg, col: pCol } = getPriorityColors(priorityText);
               const localTask = localIndex !== -1 ? db.tasks[localIndex] : null;
-              const myName = (db.currentUser && db.currentUser.name && db.currentUser.name.trim()) ? db.currentUser.name.trim() : 'Davi';
               const localAssignee = (localTask && localTask.assignee && localTask.assignee !== 'Equipe') ? localTask.assignee : (localTask && localTask.assigneeName && localTask.assigneeName !== 'Equipe' ? localTask.assigneeName : null);
-              const assignee = st.assigneeName || (typeof st.assignee === 'string' ? st.assignee : st.assignee?.name) || localAssignee || myName;
+              const rawServerAssignee = st.assigneeName || (typeof st.assignee === 'string' ? st.assignee : st.assignee?.name);
+              // CRÍTICO: NUNCA fazer fallback para db.currentUser.name (myName).
+              // Tarefas da nuvem sem responsável atribuído permanecem atribuídas à 'Equipe' ou mantêm o responsável original prévio.
+              const assignee = (rawServerAssignee && rawServerAssignee !== 'Equipe') ? rawServerAssignee : (localAssignee || 'Equipe');
               const serverAvatar = st.avatar || st.assigneeAvatar || (st.assignee && typeof st.assignee === 'object' ? st.assignee.avatarUrl : null);
               const localAvatar = localTask ? (localTask.avatar || localTask.assigneeAvatar) : null;
               const effectivePhoto = isCustomAvatar(serverAvatar)
@@ -10699,6 +10644,43 @@
             if (typeof reconcileLoggedOutNotifications === 'function') {
               reconcileLoggedOutNotifications(db, true);
             }
+
+            // US27: Sincroniza logs reais de auditoria do time
+            try {
+              const actRes = await apiFetch(`/projects/activity-feed/${encodeURIComponent(db.currentTeamId || '')}`);
+              if (actRes.ok) {
+                const actData = await actRes.json();
+                if (actData && actData.success && Array.isArray(actData.data)) {
+                  if (!Array.isArray(db.activityLogs)) db.activityLogs = [];
+                  const existingIds = new Set(db.activityLogs.map(l => l.id));
+                  actData.data.forEach(item => {
+                    if (!existingIds.has(item.id)) {
+                      let actionText = item.actionType;
+                      try {
+                        if (item.detailsJson) {
+                          const d = JSON.parse(item.detailsJson);
+                          if (d.message) actionText = d.message;
+                        }
+                      } catch(e) {}
+                      db.activityLogs.push({
+                        id: item.id,
+                        time: item.createdAt || new Date().toISOString(),
+                        user: item.userName || 'Membro do Time',
+                        userId: item.userId,
+                        userAvatar: item.userAvatar,
+                        action: actionText,
+                        actionType: item.actionType,
+                        taskId: item.taskId,
+                        team: db.currentTeam
+                      });
+                    }
+                  });
+                  db.activityLogs.sort((a, b) => new Date(b.time || 0).getTime() - new Date(a.time || 0).getTime());
+                  if (db.activityLogs.length > 200) db.activityLogs = db.activityLogs.slice(0, 200);
+                  hasChanges = true;
+                }
+              }
+            } catch (e) {}
 
             if (hasChanges) {
               saveDB(db, false);
@@ -14941,11 +14923,77 @@
     // -------------------------------------------------------------------------
     // 12. FEED DE ATIVIDADES & AUDITORIA DE ACESSO (US27)
     // -------------------------------------------------------------------------
-    function openActivityAuditModal() {
+    function recordActivityLog(actionType, message, taskId = null, details = null) {
+      const db = getDB();
+      if (!Array.isArray(db.activityLogs)) db.activityLogs = [];
+      const logItem = {
+        id: 'act-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        time: new Date().toISOString(),
+        user: db.currentUser?.name || 'Membro do Time',
+        userId: db.currentUser?.id || 'user-anon',
+        userAvatar: db.currentUser?.avatar || db.currentUser?.avatarUrl || null,
+        action: message,
+        actionType: actionType || 'UPDATE',
+        taskId: taskId || null,
+        details: details || null,
+        team: db.currentTeam || 'Meu Time',
+        projectId: db.currentTeamId || 'proj-sinergia-001'
+      };
+
+      db.activityLogs.unshift(logItem);
+      if (db.activityLogs.length > 200) db.activityLogs = db.activityLogs.slice(0, 200);
+      saveDB(db, false);
+
+      apiFetch('/projects/activity-log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(logItem)
+      }).catch(() => {});
+    }
+
+    async function openActivityAuditModal() {
       const modal = document.getElementById('modalActivityAudit');
       if (!modal) return;
       modal.style.display = 'flex';
       switchAuditTab('feed');
+
+      // Atualiza feed em tempo real do backend
+      try {
+        const db = getDB();
+        const actRes = await apiFetch(`/projects/activity-feed/${encodeURIComponent(db.currentTeamId || '')}`);
+        if (actRes.ok) {
+          const actData = await actRes.json();
+          if (actData && actData.success && Array.isArray(actData.data)) {
+            if (!Array.isArray(db.activityLogs)) db.activityLogs = [];
+            const existingIds = new Set(db.activityLogs.map(l => l.id));
+            actData.data.forEach(item => {
+              if (!existingIds.has(item.id)) {
+                let actionText = item.actionType;
+                try {
+                  if (item.detailsJson) {
+                    const d = JSON.parse(item.detailsJson);
+                    if (d.message) actionText = d.message;
+                  }
+                } catch(e) {}
+                db.activityLogs.push({
+                  id: item.id,
+                  time: item.createdAt || new Date().toISOString(),
+                  user: item.userName || 'Membro do Time',
+                  userId: item.userId,
+                  userAvatar: item.userAvatar,
+                  action: actionText,
+                  actionType: item.actionType,
+                  taskId: item.taskId,
+                  team: db.currentTeam
+                });
+              }
+            });
+            db.activityLogs.sort((a, b) => new Date(b.time || 0).getTime() - new Date(a.time || 0).getTime());
+            saveDB(db, false);
+            renderAuditFeed();
+          }
+        }
+      } catch (e) {}
     }
 
     function closeActivityAuditModal() {
@@ -14978,22 +15026,61 @@
       const container = document.getElementById('auditFeedContainer');
       if (!container) return;
 
-      const events = [
-        { time: 'Há 5 minutos', user: 'Davi Miguel', action: 'Aprovou a tarefa "Configurar WebRTC Call"' },
-        { time: 'Há 25 minutos', user: 'Davi Miguel', action: 'Criou automação para priorização de urgência' },
-        { time: 'Há 1 hora', user: 'Ana Silva', action: 'Submeteu Peer Review com 5 estrelas' },
-        { time: 'Há 3 horas', user: 'Sistema', action: 'Backup em nuvem sincronizado com sucesso' }
-      ];
+      const db = getDB();
+      const logs = (Array.isArray(db.activityLogs) && db.activityLogs.length > 0)
+        ? db.activityLogs
+        : [];
 
-      container.innerHTML = events.map(e => `
-        <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 8px 10px; font-size: 11px;">
-          <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
-            <strong style="color: #1E293B;">${escapeHtml(e.user)}</strong>
-            <span style="color: #94A3B8; font-size: 10px;">${e.time}</span>
+      if (logs.length === 0) {
+        container.innerHTML = `
+          <div style="text-align: center; padding: 24px 12px; color: #94A3B8; font-size: 11px;">
+            <div style="font-size: 24px; margin-bottom: 4px;">📋</div>
+            Nenhuma atividade ou alteração de tarefas registrada ainda no time.
           </div>
-          <span style="color: #475569;">${escapeHtml(e.action)}</span>
-        </div>
-      `).join('');
+        `;
+        return;
+      }
+
+      container.innerHTML = logs.map(e => {
+        let timeStr = 'Recentemente';
+        if (e.time) {
+          try {
+            const d = new Date(e.time);
+            const diffMs = Date.now() - d.getTime();
+            const diffMin = Math.floor(diffMs / 60000);
+            if (diffMin < 1) timeStr = 'Agora mesmo';
+            else if (diffMin < 60) timeStr = `Há ${diffMin} min`;
+            else {
+              const diffHours = Math.floor(diffMin / 60);
+              if (diffHours < 24) timeStr = `Há ${diffHours}h atrás`;
+              else timeStr = d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            }
+          } catch (err) {}
+        }
+        const isReassign = e.actionType === 'REASSIGN';
+        const isCreate = e.actionType === 'CREATE';
+        const isDelete = e.actionType === 'DELETE';
+        const borderCol = isReassign ? '#93C5FD' : (isCreate ? '#86EFAC' : (isDelete ? '#FECACA' : '#E2E8F0'));
+        const bgCol = isReassign ? '#EFF6FF' : (isCreate ? '#F0FDF4' : (isDelete ? '#FEF2F2' : '#F8FAFC'));
+        const badgeTag = isReassign 
+          ? `<span style="background: #DBEAFE; color: #1E40AF; padding: 1px 6px; border-radius: 4px; font-size: 9px; font-weight: 700;">Atribuição</span>`
+          : (isCreate 
+              ? `<span style="background: #DCFCE7; color: #166534; padding: 1px 6px; border-radius: 4px; font-size: 9px; font-weight: 700;">Criação</span>`
+              : (isDelete ? `<span style="background: #FEE2E2; color: #991B1B; padding: 1px 6px; border-radius: 4px; font-size: 9px; font-weight: 700;">Exclusão</span>` : ''));
+
+        return `
+          <div style="background: ${bgCol}; border: 1px solid ${borderCol}; border-radius: 8px; padding: 8px 10px; font-size: 11px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <strong style="color: #1E293B;">${escapeHtml(e.user || 'Membro')}</strong>
+                ${badgeTag}
+              </div>
+              <span style="color: #94A3B8; font-size: 10px;">${escapeHtml(timeStr)}</span>
+            </div>
+            <span style="color: #475569; display: block; line-height: 1.35;">${escapeHtml(e.action || '')}</span>
+          </div>
+        `;
+      }).join('');
     }
 
     function renderAuditAccess() {
