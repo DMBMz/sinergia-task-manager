@@ -51,7 +51,7 @@ export class AppRepository {
   activeTeamCalls: Map<string, any> = new Map();
   teamCallHistory: Array<any> = [];
   teamNotifications: Array<any> = [];
-  callSignals: Map<string, Array<{ from: string; to?: string; type: string; payload: any; timestamp: number }>> = new Map();
+  callSignals: Map<string, Array<{ from: string; to?: string; type: string; payload: any; timestamp: number; deliveredTo?: string[] }>> = new Map();
 
   // Change log for delta sync
   changeLogs: Array<{
@@ -1857,17 +1857,22 @@ export class AppRepository {
     if (!call) return null;
 
     const now = Date.now();
-    // Atualiza heartbeat do usuario se informado
-    if (userName && Array.isArray(call.participants)) {
-      const p = call.participants.find((x: any) => x.name === userName);
-      if (p) p.lastSeen = now;
+    const uLower = userName ? userName.trim().toLowerCase() : '';
+
+    // Atualiza heartbeat APENAS se o usuario estiver ativo na chamada e nao tiver saido
+    if (uLower && Array.isArray(call.participants)) {
+      const isLeft = Array.isArray(call.leftParticipants) && call.leftParticipants.some((x: string) => x.toLowerCase() === uLower);
+      if (!isLeft) {
+        const p = call.participants.find((x: any) => String(x.name || '').trim().toLowerCase() === uLower);
+        if (p) p.lastSeen = now;
+      }
     }
 
-    // Prune participantes inativos ha mais de 25 segundos
+    // Prune participantes inativos ha mais de 12 segundos (elimina fantasmas rapidamente)
     if (Array.isArray(call.participants)) {
       call.participants = call.participants.filter((p: any) => {
         const lastSeen = p.lastSeen || (new Date(p.joinedAt).getTime());
-        return (now - lastSeen) < 25000;
+        return (now - lastSeen) < 12000;
       });
     }
 
@@ -1924,11 +1929,17 @@ export class AppRepository {
     const call = this.activeTeamCalls.get(tLower);
     if (!call) return null;
 
-    if (call.kickedParticipants && call.kickedParticipants.includes(userName)) {
+    const uLower = userName.trim().toLowerCase();
+    if (call.kickedParticipants && call.kickedParticipants.some((x: string) => x.toLowerCase() === uLower)) {
       return { kicked: true, error: 'Você foi removido desta chamada.' };
     }
 
-        let participant = call.participants.find((p: any) => p.name === userName);
+    // Se reentrou voluntariamente, retira da lista de saidos
+    if (Array.isArray(call.leftParticipants)) {
+      call.leftParticipants = call.leftParticipants.filter((x: string) => x.toLowerCase() !== uLower);
+    }
+
+    let participant = call.participants.find((p: any) => String(p.name || '').trim().toLowerCase() === uLower);
     if (!participant) {
       participant = {
         name: userName,
@@ -1978,19 +1989,57 @@ export class AppRepository {
     return historyItem;
   }
 
-    leaveTeamCall(team: string, userName: string): any {
+    leaveTeamCall(team: string, userName: string, callId?: string): any {
     const tLower = (team || 'Professores').trim().toLowerCase();
-    const call = this.activeTeamCalls.get(tLower);
+    const uLower = String(userName || '').trim().toLowerCase();
+
+    // Busca chamada ativa pelo time informado
+    let call = this.activeTeamCalls.get(tLower);
+
+    // Se nao encontrou pelo time, busca por callId ou pelo participante em qualquer chamada ativa
+    if (!call) {
+      for (const [key, c] of this.activeTeamCalls.entries()) {
+        if (callId && c.id === callId) {
+          call = c;
+          break;
+        }
+        if (Array.isArray(c.participants) && c.participants.some((p: any) => String(p.name || '').trim().toLowerCase() === uLower)) {
+          call = c;
+          break;
+        }
+      }
+    }
+
     if (!call) return { isLive: false, remaining: 0 };
 
-    call.participants = call.participants.filter((p: any) => p.name !== userName);
-    const isCaller = String(call.callerName || '').trim().toLowerCase() === userName.trim().toLowerCase();
+    const actualTeamKey = (call.team || team || 'Professores').trim().toLowerCase();
+
+    // Registra na lista de saidos para impedir que polling heartbeat ressuscite o usuario
+    call.leftParticipants = call.leftParticipants || [];
+    if (!call.leftParticipants.map((x: string) => x.toLowerCase()).includes(uLower)) {
+      call.leftParticipants.push(userName);
+    }
+
+    // Remove dos participantes ativos (case-insensitive & trimmed)
+    call.participants = (call.participants || []).filter((p: any) => {
+      return String(p.name || '').trim().toLowerCase() !== uLower;
+    });
+
+    // Emite sinal WebRTC peer-left imediato para todos os colegas na chamada
+    this.sendCallSignal(call.team || team, {
+      from: userName,
+      to: 'all',
+      type: 'peer-left',
+      payload: { name: userName }
+    });
+
+    const isCaller = String(call.callerName || '').trim().toLowerCase() === uLower;
 
     // Se o criador/admin saiu OU nao restou ninguem, encerra a chamada imediatamente
     if (call.participants.length === 0 || isCaller) {
       this.recordCallHistory(call);
-      this.activeTeamCalls.delete(tLower);
-      this.callSignals.delete(tLower);
+      this.activeTeamCalls.delete(actualTeamKey);
+      this.callSignals.delete(actualTeamKey);
       return { isLive: false, remaining: 0 };
     }
 
@@ -2075,11 +2124,23 @@ export class AppRepository {
     const matching: any[] = [];
     const remaining: any[] = [];
     const now = Date.now();
+    const uLower = forUser.trim().toLowerCase();
 
     for (const s of list) {
-      if (now - s.timestamp > 45000) continue;
-      if (s.from !== forUser && (!s.to || s.to === forUser)) {
-        matching.push(s);
+      if (now - s.timestamp > 30000) continue;
+      const sFrom = String(s.from || '').trim().toLowerCase();
+      const sTo = String(s.to || '').trim().toLowerCase();
+
+      if (sFrom !== uLower && (!s.to || sTo === uLower || sTo === 'all')) {
+        s.deliveredTo = s.deliveredTo || [];
+        if (!s.deliveredTo.includes(uLower)) {
+          matching.push(s);
+          s.deliveredTo.push(uLower);
+        }
+        // Se for broadcast para todos (to: 'all'), mantem no buffer para os outros participantes
+        if (!s.to || sTo === 'all') {
+          remaining.push(s);
+        }
       } else {
         remaining.push(s);
       }

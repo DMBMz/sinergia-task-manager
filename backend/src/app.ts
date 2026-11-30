@@ -421,8 +421,8 @@ export function createApp() {
   });
 
   app.post('/api/v1/team/call/leave', (req, res) => {
-    const { team, userName } = req.body;
-    const result = repository.leaveTeamCall(team, userName);
+    const { team, userName, callId } = req.body;
+    const result = repository.leaveTeamCall(team, userName, callId);
     return res.json(result);
   });
 
