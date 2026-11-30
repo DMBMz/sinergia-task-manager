@@ -402,9 +402,10 @@ export function createApp() {
     return res.json({ success });
   });
 
-  app.get('/api/v1/team/call/status', (req, res) => {
+    app.get('/api/v1/team/call/status', (req, res) => {
     const team = (req.query.team as string) || '';
-    const call = repository.getActiveTeamCall(team);
+    const user = (req.query.userName as string) || (req.query.user as string) || '';
+    const call = repository.getActiveTeamCall(team, user);
     return res.json({ isLive: !!call, call: call || null });
   });
 

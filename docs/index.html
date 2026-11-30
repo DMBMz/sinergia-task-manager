@@ -1736,6 +1736,23 @@
       color: #FFFFFF;
     }
   </style>
+  // Auto-leave or end call if app is closed/hidden during active call
+  window.addEventListener('pagehide', function() {
+    if (typeof isCurrentlyInCall !== 'undefined' && isCurrentlyInCall) {
+      try {
+        const db = typeof getDB === 'function' ? getDB() : null;
+        const curUser = db && db.currentUser ? db.currentUser.name : '';
+        const team = db && db.currentTeam ? db.currentTeam : 'Professores';
+        const isCaller = typeof currentCallData !== 'undefined' && currentCallData && (currentCallData.callerName === curUser);
+        const endpoint = isCaller ? '/api/v1/team/call/end' : '/api/v1/team/call/leave';
+        const payload = JSON.stringify({ team, userName: curUser });
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon(endpoint, payload);
+        }
+      } catch (e) {}
+    }
+  });
+
 </head>
 <body>
 
@@ -16670,9 +16687,14 @@
       const livePill = document.getElementById('teamCallLivePill');
       if (livePill) livePill.style.display = 'inline-block';
 
-      // 9. Atualizar visibilidade dos controles de Administrador e layout agrupado
+      // 9. Atualizar visibilidade dos controles de Administrador e layout agrupado imediatamente
       currentPeerParticipant = null;
-      updateParticipantsGridLayout();
+      if (currentCallData && Array.isArray(currentCallData.participants)) {
+        const others = currentCallData.participants.filter(p => p.name !== curUser.name);
+        updateParticipantsGridLayout(others);
+      } else {
+        updateParticipantsGridLayout([]);
+      }
       updateAdminControlsUI();
     }
 
@@ -16756,15 +16778,26 @@
         saveDB(db, false);
       }
 
+      const isCaller = currentCallData && (currentCallData.callerName === curUserName);
       if (!wasKicked) {
         try {
-          await apiFetch('/team/call/leave', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ team: teamName, userName: curUserName })
-          });
+          if (isCaller) {
+            // Se o criador/admin saiu, encerra a chamada para o time todo para não deixar participantes fantasmas
+            await apiFetch('/team/call/end', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ team: teamName })
+            });
+            showToast('Você saiu e a chamada foi finalizada para a equipe.');
+          } else {
+            await apiFetch('/team/call/leave', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ team: teamName, userName: curUserName })
+            });
+            showToast('Você saiu da chamada.');
+          }
         } catch (e) {}
-        showToast('Você saiu da chamada.');
       }
 
       setTimeout(() => loadTeamMeetingHistory(), 300);
@@ -16943,8 +16976,8 @@
       } catch (e) {}
     }
 
-    // D. Atualização do Layout Dinâmico dos Participantes (Suporte a 1, 2, 3, 4+ participantes)
-    function updateParticipantsGridLayout(otherParticipantsList = []) {
+        // D. Atualização do Layout Dinâmico dos Participantes (Suporte Simultâneo Real a 1, 2, 3, 4+ participantes)
+    function updateParticipantsGridLayout(otherParticipantsList = null) {
       const grid = document.getElementById('webrtcParticipantsGrid');
       const selfCard = document.getElementById('webrtcSelfCard');
       const peerCard = document.getElementById('webrtcPeerCard');
@@ -16952,7 +16985,19 @@
       const bannerText = document.getElementById('callConnectingText');
       if (!grid || !selfCard) return;
 
-      const peers = Array.isArray(otherParticipantsList) ? otherParticipantsList : (currentPeerParticipant ? [currentPeerParticipant] : []);
+      if (extraContainer) extraContainer.style.display = 'none';
+
+      // Determina lista de peers válidos
+      let peers = [];
+      if (Array.isArray(otherParticipantsList)) {
+        peers = otherParticipantsList;
+      } else if (currentCallData && Array.isArray(currentCallData.participants)) {
+        const myName = (getDB().currentUser?.name) || 'Você';
+        peers = currentCallData.participants.filter(p => p.name !== myName);
+      } else if (currentPeerParticipant) {
+        peers = [currentPeerParticipant];
+      }
+
       const count = peers.length;
 
       if (count === 0) {
@@ -16961,92 +17006,126 @@
         grid.style.alignItems = 'center';
         selfCard.style.width = '100%';
         selfCard.style.maxWidth = '460px';
-        selfCard.style.height = '260px';
+        selfCard.style.height = '100%';
+        selfCard.style.minHeight = '220px';
+        selfCard.style.maxHeight = '360px';
 
         if (peerCard) peerCard.style.display = 'none';
-        if (extraContainer) extraContainer.innerHTML = '';
+        grid.querySelectorAll('.webrtc-dynamic-peer-card').forEach(el => el.remove());
         if (bannerText) bannerText.innerText = 'Aguardando colegas entrarem na chamada...';
         return;
       }
 
-      // 1 colega (2 pessoas no total)
-      if (count === 1) {
-        grid.style.display = 'grid';
-        grid.style.gridTemplateColumns = '1fr 1fr';
-        grid.style.gap = '8px';
-        selfCard.style.width = '100%';
-        selfCard.style.maxWidth = 'none';
-        selfCard.style.height = '100%';
-        selfCard.style.minHeight = '150px';
-        selfCard.style.maxHeight = '280px';
-
-        if (peerCard) {
-          peerCard.style.display = 'flex';
-          peerCard.style.height = '100%';
-          peerCard.style.minHeight = '150px';
-          peerCard.style.maxHeight = '280px';
-        }
-        if (extraContainer) extraContainer.innerHTML = '';
-        if (bannerText) {
-          bannerText.innerHTML = `<span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #10B981; margin-right: 4px; box-shadow: 0 0 6px #10B981; vertical-align: middle;"></span>Conectado com ${escapeHtml(peers[0].name)}`;
-        }
-        return;
-      }
-
-      // 2 ou mais colegas (3+ pessoas na chamada se encaixando)
+      // Configuração de grid com 2 colunas para todos os membros
       grid.style.display = 'grid';
-      grid.style.gridTemplateColumns = count >= 3 ? '1fr 1fr' : '1fr 1fr';
+      grid.style.gridTemplateColumns = 'repeat(2, 1fr)';
       grid.style.gap = '8px';
+
+      const tileMinH = count >= 2 ? '135px' : '160px';
+      const tileMaxH = count >= 2 ? '210px' : '280px';
+
       selfCard.style.width = '100%';
       selfCard.style.maxWidth = 'none';
       selfCard.style.height = '100%';
-      selfCard.style.minHeight = '140px';
-      selfCard.style.maxHeight = '210px';
+      selfCard.style.minHeight = tileMinH;
+      selfCard.style.maxHeight = tileMaxH;
 
+      // Primeiro colega usa o webrtcPeerCard nativo
       if (peerCard) {
         peerCard.style.display = 'flex';
+        peerCard.style.width = '100%';
+        peerCard.style.maxWidth = 'none';
         peerCard.style.height = '100%';
-        peerCard.style.minHeight = '140px';
-        peerCard.style.maxHeight = '210px';
+        peerCard.style.minHeight = tileMinH;
+        peerCard.style.maxHeight = tileMaxH;
+
+        const firstPeer = peers[0];
+        const peerNameEl = document.getElementById('webrtcPeerName');
+        const peerBadgeName = document.getElementById('webrtcPeerBadgeName');
+        const peerAvatar = document.getElementById('webrtcPeerAvatar');
+        const peerMicStatus = document.getElementById('webrtcPeerMicStatus');
+        const peerStatusLabel = document.getElementById('webrtcPeerStatusLabel');
+        if (peerNameEl) peerNameEl.innerText = firstPeer.name;
+        if (peerBadgeName) peerBadgeName.innerText = firstPeer.name;
+        if (peerAvatar) peerAvatar.src = resolveUserPhoto(firstPeer.name, firstPeer.avatar);
+        if (peerMicStatus) peerMicStatus.innerHTML = firstPeer.isMuted ? ICONS.micOff(13, '#EF4444') : ICONS.mic(13);
+        if (peerStatusLabel) peerStatusLabel.innerHTML = '<span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #10B981; margin-right: 4px; box-shadow: 0 0 6px #10B981; vertical-align: middle;"></span>Conectado';
       }
 
       if (bannerText) {
         bannerText.innerHTML = `<span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #10B981; margin-right: 4px; box-shadow: 0 0 6px #10B981; vertical-align: middle;"></span>${count + 1} participantes conectados na chamada`;
       }
 
-      // Renderiza os participantes adicionais (> 2)
-      if (extraContainer) {
-        const extraPeers = peers.slice(1);
-        extraContainer.innerHTML = extraPeers.map(p => {
-          const isMuted = !!p.isMuted;
-          const isSpeaking = !!p.isSpeaking;
-          const avatarSrc = resolveUserPhoto(p.name, p.avatar);
-          return `
-            <div class="webrtc-peer-tile" style="position: relative; width: 100%; height: 100%; min-height: 140px; max-height: 210px; background: #131B2E; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px solid ${isSpeaking ? '#10B981' : '#1E293B'}; box-shadow: ${isSpeaking ? '0 0 12px rgba(16,185,129,0.45)' : 'none'}; transition: all 0.25s ease;">
-              <div style="position: relative;">
-                <img src="${avatarSrc}" style="width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid ${isSpeaking ? '#10B981' : '#2563EB'};">
-                <span style="position: absolute; bottom: 0; right: 0; width: 11px; height: 11px; border-radius: 50%; background: #10B981; border: 2px solid #131B2E;"></span>
-              </div>
-              <strong style="font-size: 11px; color: #F8FAFC; margin-top: 5px; max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(p.name)}</strong>
-              <span style="font-size: 8.5px; color: ${isSpeaking ? '#10B981' : '#64748B'};">${isSpeaking ? 'Falando...' : (isMuted ? 'Mudo' : 'Conectado')}</span>
+      // Participantes adicionais (> 2 participantes no total)
+      const extraPeers = peers.slice(1);
+      const existingCards = Array.from(grid.querySelectorAll('.webrtc-dynamic-peer-card'));
 
-              <div style="position: absolute; bottom: 6px; left: 6px; background: rgba(0,0,0,0.7); padding: 2px 6px; border-radius: 6px; font-size: 9px; color: #FFF; display: flex; align-items: center; gap: 4px; z-index: 10;">
-                <span>${isMuted ? ICONS.micOff(11, '#EF4444') : ICONS.mic(11)}</span>
-                <span style="max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(p.name)}</span>
-              </div>
+      // Remove cards que não estão mais presentes
+      existingCards.forEach(card => {
+        const pName = card.dataset.peerName;
+        if (!extraPeers.some(p => p.name === pName)) {
+          card.remove();
+        }
+      });
 
-              <div style="position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; z-index: 10;">
-                <button type="button" onclick="adminMutePeerByName('${escapeHtml(p.name)}', ${!isMuted})" title="Mutar/Desmutar" style="background: rgba(15,23,42,0.85); border: 1px solid #475569; color: ${isMuted ? '#10B981' : '#EF4444'}; border-radius: 6px; padding: 2px 5px; font-size: 9.5px; cursor: pointer;">
-                  ${isMuted ? 'Desmutar' : 'Mutar'}
-                </button>
-                <button type="button" onclick="adminKickPeerByName('${escapeHtml(p.name)}')" title="Expulsar" style="background: rgba(220,38,38,0.9); border: none; color: #FFF; border-radius: 6px; padding: 2px 5px; font-size: 9.5px; cursor: pointer;">
-                  ${ICONS.x(10, '#FFF')}
-                </button>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
+      // Atualiza ou insere novos cards diretamente no grid
+      extraPeers.forEach((p, idx) => {
+        const isMuted = !!p.isMuted;
+        const isSpeaking = !!p.isSpeaking;
+        const avatarSrc = resolveUserPhoto(p.name, p.avatar);
+        const isLastOdd = (count === 2) && (idx === extraPeers.length - 1);
+
+        let card = grid.querySelector(`.webrtc-dynamic-peer-card[data-peer-name="${p.name}"]`);
+        if (!card) {
+          card = document.createElement('div');
+          card.className = 'webrtc-dynamic-peer-card';
+          card.dataset.peerName = p.name;
+          grid.appendChild(card);
+        }
+
+        card.style.cssText = `
+          position: relative;
+          width: 100%;
+          height: 100%;
+          min-height: ${tileMinH};
+          max-height: ${tileMaxH};
+          background: #131B2E;
+          border-radius: 14px;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          border: 2px solid ${isSpeaking ? '#10B981' : '#1E293B'};
+          box-shadow: ${isSpeaking ? '0 0 14px rgba(16,185,129,0.5)' : 'none'};
+          transition: all 0.25s ease;
+          ${isLastOdd ? 'grid-column: span 2;' : ''}
+        `;
+
+        card.innerHTML = `
+          <div style="position: relative;">
+            <img src="${avatarSrc}" style="width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid ${isSpeaking ? '#10B981' : '#2563EB'};">
+            <span style="position: absolute; bottom: 0; right: 0; width: 11px; height: 11px; border-radius: 50%; background: #10B981; border: 2px solid #131B2E;"></span>
+          </div>
+          <strong style="font-size: 11.5px; color: #F8FAFC; margin-top: 5px; max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(p.name)}</strong>
+          <span style="font-size: 9px; color: ${isSpeaking ? '#10B981' : '#64748B'};">${isSpeaking ? 'Falando...' : (isMuted ? 'Mudo' : 'Conectado')}</span>
+
+          <div style="position: absolute; bottom: 6px; left: 6px; background: rgba(0,0,0,0.75); padding: 2px 7px; border-radius: 6px; font-size: 9.5px; color: #FFF; display: flex; align-items: center; gap: 4px; z-index: 10;">
+            <span>${isMuted ? ICONS.micOff(11, '#EF4444') : ICONS.mic(11)}</span>
+            <span style="max-width: 75px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(p.name)}</span>
+            ${isSpeaking ? '<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#10B981;margin-left:2px;"></span>' : ''}
+          </div>
+
+          <div style="position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; z-index: 10;">
+            <button type="button" onclick="adminMutePeerByName('${escapeHtml(p.name)}', ${!isMuted})" title="Mutar/Desmutar" style="background: rgba(15,23,42,0.85); border: 1px solid #475569; color: ${isMuted ? '#10B981' : '#EF4444'}; border-radius: 6px; padding: 3px 6px; font-size: 10px; cursor: pointer;">
+              ${isMuted ? 'Desmutar' : 'Mutar'}
+            </button>
+            <button type="button" onclick="adminKickPeerByName('${escapeHtml(p.name)}')" title="Expulsar" style="background: rgba(220,38,38,0.9); border: none; color: #FFF; border-radius: 6px; padding: 3px 6px; font-size: 10px; cursor: pointer;">
+              ${ICONS.x(10, '#FFF')}
+            </button>
+          </div>
+        `;
+      });
     }
 
     async function adminMutePeerByName(targetName, isMuted) {
@@ -17256,7 +17335,7 @@
 
       try {
         // 1. Verificar se há chamada ao vivo no time
-        const callRes = await apiFetch('/team/call/status?team=' + encodeURIComponent(teamName));
+        const callRes = await apiFetch('/team/call/status?team=' + encodeURIComponent(teamName) + '&userName=' + encodeURIComponent(curUserName));
         if (callRes.ok) {
           const callData = await callRes.json();
           const livePill = document.getElementById('teamCallLivePill');

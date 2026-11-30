@@ -92,31 +92,41 @@ Write-Host ">>> Checking ADB devices..."
 $deviceLines = & $adbExe devices | Where-Object { $_ -match "\S" -and $_ -notmatch "List of devices attached" -and $_ -notmatch "daemon" }
 Write-Host ($deviceLines -join "`n")
 
-if (-not $deviceLines -or $deviceLines.Count -eq 0) {
+$deviceIds = @()
+foreach ($line in $deviceLines) {
+    if ($line -match "^([^\s]+)\s+device") {
+        $deviceIds += $matches[1]
+    }
+}
+
+if ($deviceIds.Count -eq 0) {
     Write-Warning "Nenhum celular/emulador detectado pelo ADB!"
     Write-Host ">>> APK compilado e disponivel em: $finalApk"
     return
 }
 
-Write-Host ">>> Dispositivo detectado! Instalando no celular via ADB..."
-& $adbExe wait-for-device
-$ErrorActionPreference = "Continue"
-$res = & $adbExe install -r $finalApk 2>&1
-$ErrorActionPreference = "Stop"
-Write-Host $res
+Write-Host ">>> $($deviceIds.Count) dispositivo(s) detectado(s): $($deviceIds -join ', ')"
 
-if ($res -match "INSTALL_FAILED_UPDATE_INCOMPATIBLE" -or $res -match "signatures do not match") {
-    Write-Host ">>> Reinstalando com limpeza previa..."
-    & $adbExe uninstall com.sinergia.app
-    & $adbExe install $finalApk
+foreach ($dev in $deviceIds) {
+    Write-Host ">>> Instalando no dispositivo $dev..."
+    $ErrorActionPreference = "Continue"
+    $res = & $adbExe -s $dev install -r $finalApk 2>&1
+    $ErrorActionPreference = "Stop"
+    Write-Host $res
+
+    if ($res -match "INSTALL_FAILED_UPDATE_INCOMPATIBLE" -or $res -match "signatures do not match") {
+        Write-Host ">>> Reinstalando com limpeza previa em $dev..."
+        & $adbExe -s $dev uninstall com.sinergia.app
+        & $adbExe -s $dev install $finalApk
+    }
+
+    Write-Host ">>> Concedendo permissoes de microfone e camera em $dev..."
+    & $adbExe -s $dev shell pm grant com.sinergia.app android.permission.RECORD_AUDIO 2>&1 | Out-Null
+    & $adbExe -s $dev shell pm grant com.sinergia.app android.permission.CAMERA 2>&1 | Out-Null
+
+    Write-Host ">>> Iniciando aplicativo no celular $dev..."
+    & $adbExe -s $dev shell am force-stop com.sinergia.app
+    & $adbExe -s $dev shell am start -n com.sinergia.app/.MainActivity
 }
 
-Write-Host ">>> Concedendo permissoes de microfone..."
-& $adbExe shell pm grant com.sinergia.app android.permission.RECORD_AUDIO 2>&1 | Out-Null
-& $adbExe shell pm grant com.sinergia.app android.permission.CAMERA 2>&1 | Out-Null
-
-Write-Host ">>> Iniciando aplicativo no celular..."
-& $adbExe shell am force-stop com.sinergia.app
-& $adbExe shell am start -n com.sinergia.app/.MainActivity
-
-Write-Host ">>> SUCESSO! Aplicativo atualizado e aberto na tela do celular."
+Write-Host ">>> SUCESSO! Aplicativo atualizado e aberto em todos os $($deviceIds.Count) celulares conectados."

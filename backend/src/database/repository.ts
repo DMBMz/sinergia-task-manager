@@ -1850,11 +1850,36 @@ export class AppRepository {
     return this.teamMeetings.delete(id);
   }
 
-  getActiveTeamCall(team?: string): any | null {
+    getActiveTeamCall(team?: string, userName?: string): any | null {
     if (!team) return null;
     const tLower = team.trim().toLowerCase();
     const call = this.activeTeamCalls.get(tLower);
-    return call || null;
+    if (!call) return null;
+
+    const now = Date.now();
+    // Atualiza heartbeat do usuario se informado
+    if (userName && Array.isArray(call.participants)) {
+      const p = call.participants.find((x: any) => x.name === userName);
+      if (p) p.lastSeen = now;
+    }
+
+    // Prune participantes inativos ha mais de 25 segundos
+    if (Array.isArray(call.participants)) {
+      call.participants = call.participants.filter((p: any) => {
+        const lastSeen = p.lastSeen || (new Date(p.joinedAt).getTime());
+        return (now - lastSeen) < 25000;
+      });
+    }
+
+    // Se nao ha mais participantes ativos, encerra chamada e grava historico
+    if (!call.participants || call.participants.length === 0) {
+      this.recordCallHistory(call);
+      this.activeTeamCalls.delete(tLower);
+      this.callSignals.delete(tLower);
+      return null;
+    }
+
+    return call;
   }
 
   startTeamCall(data: any): any {
@@ -1870,7 +1895,8 @@ export class AppRepository {
       participants: [{
         name: data.callerName || 'Membro da Equipe',
         avatar: data.callerAvatar || '',
-        joinedAt: new Date()
+        joinedAt: new Date(),
+        lastSeen: Date.now()
       }],
       allParticipants: [{
         name: data.callerName || 'Membro da Equipe',
@@ -1902,17 +1928,19 @@ export class AppRepository {
       return { kicked: true, error: 'Você foi removido desta chamada.' };
     }
 
-    let participant = call.participants.find((p: any) => p.name === userName);
+        let participant = call.participants.find((p: any) => p.name === userName);
     if (!participant) {
       participant = {
         name: userName,
         avatar: userAvatar || '',
         isMuted: false,
         isSpeaking: false,
-        joinedAt: new Date()
+        joinedAt: new Date(),
+        lastSeen: Date.now()
       };
       call.participants.push(participant);
     } else {
+      participant.lastSeen = Date.now();
       if (userAvatar) participant.avatar = userAvatar;
     }
 
@@ -1950,14 +1978,16 @@ export class AppRepository {
     return historyItem;
   }
 
-  leaveTeamCall(team: string, userName: string): any {
+    leaveTeamCall(team: string, userName: string): any {
     const tLower = (team || 'Professores').trim().toLowerCase();
     const call = this.activeTeamCalls.get(tLower);
     if (!call) return { isLive: false, remaining: 0 };
 
     call.participants = call.participants.filter((p: any) => p.name !== userName);
+    const isCaller = String(call.callerName || '').trim().toLowerCase() === userName.trim().toLowerCase();
 
-    if (call.participants.length === 0) {
+    // Se o criador/admin saiu OU nao restou ninguem, encerra a chamada imediatamente
+    if (call.participants.length === 0 || isCaller) {
       this.recordCallHistory(call);
       this.activeTeamCalls.delete(tLower);
       this.callSignals.delete(tLower);
