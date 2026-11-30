@@ -1736,23 +1736,6 @@
       color: #FFFFFF;
     }
   </style>
-  // Auto-leave or end call if app is closed/hidden during active call
-  window.addEventListener('pagehide', function() {
-    if (typeof isCurrentlyInCall !== 'undefined' && isCurrentlyInCall) {
-      try {
-        const db = typeof getDB === 'function' ? getDB() : null;
-        const curUser = db && db.currentUser ? db.currentUser.name : '';
-        const team = db && db.currentTeam ? db.currentTeam : 'Professores';
-        const isCaller = typeof currentCallData !== 'undefined' && currentCallData && (currentCallData.callerName === curUser);
-        const endpoint = isCaller ? '/api/v1/team/call/end' : '/api/v1/team/call/leave';
-        const payload = JSON.stringify({ team, userName: curUser });
-        if (navigator.sendBeacon) {
-          navigator.sendBeacon(endpoint, payload);
-        }
-      } catch (e) {}
-    }
-  });
-
 </head>
 <body>
 
@@ -16803,6 +16786,23 @@
       setTimeout(() => loadTeamMeetingHistory(), 300);
       triggerHaptic(20);
     }
+
+    // Auto-leave or end call if app is closed/hidden during active call
+    window.addEventListener('pagehide', function() {
+      if (typeof isCurrentlyInCall !== 'undefined' && isCurrentlyInCall) {
+        try {
+          const db = typeof getDB === 'function' ? getDB() : null;
+          const curUser = db && db.currentUser ? db.currentUser.name : '';
+          const team = db && db.currentTeam ? db.currentTeam : 'Professores';
+          const isCaller = typeof currentCallData !== 'undefined' && currentCallData && (currentCallData.callerName === curUser);
+          const endpoint = isCaller ? '/api/v1/team/call/end' : '/api/v1/team/call/leave';
+          const payload = JSON.stringify({ team, userName: curUser });
+          if (navigator.sendBeacon) {
+            navigator.sendBeacon(endpoint, payload);
+          }
+        } catch (e) {}
+      }
+    });
 
     // D. Encerrar Chamada para Toda a Equipe (Admin / Criador)
     async function endCallForEveryone() {
