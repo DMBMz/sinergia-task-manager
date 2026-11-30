@@ -2149,21 +2149,27 @@
             </button>
           </div>
 
-          <!-- Atalho Sincronizar Agenda Pessoal -->
-          <div style="display: flex; justify-content: space-between; align-items: center; background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 8px; padding: 6px 10px; margin-bottom: 10px;">
-            <div style="display: flex; align-items: center; gap: 5px; font-size: 11px; color: #334155;">
-              <span>📅</span>
-              <span style="font-weight: 700;">Google Agenda:</span>
-              <span style="color: #64748B;">Sincronizar prazos e tarefas</span>
-            </div>
-            <button type="button" onclick="openMyTasksCalendarSyncModal()" style="background: none; border: none; color: #2563EB; font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: underline;">
-              Exportar Minhas Tarefas (.ics)
-            </button>
-          </div>
-
           <!-- Lista Dinâmica de Reuniões Agendadas -->
           <div id="scheduledMeetingsContainer">
             <!-- Gerado via JavaScript: renderScheduledMeetingsList() -->
+          </div>
+        </div>
+
+        <!-- CARD DEDICADO: GOOGLE AGENDA & SINCRONIZAÇÃO DE ENTREGAS -->
+        <div id="googleCalendarSyncCard" style="margin: 0 16px 14px 16px; background: #FFFFFF; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 34px; height: 34px; border-radius: 10px; background: #EFF6FF; color: #2563EB; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;">
+                📅
+              </div>
+              <div>
+                <strong style="font-size: 13px; color: #0F172A; display: block;">Google Agenda</strong>
+                <span style="font-size: 10.5px; color: #64748B;">Sincronizar prazos e entregas atribuídas</span>
+              </div>
+            </div>
+            <button type="button" onclick="openMyTasksCalendarSyncModal()" style="display: inline-flex; align-items: center; gap: 5px; background: #2563EB; color: #FFFFFF; border: none; border-radius: 8px; padding: 7px 12px; font-size: 11px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);">
+              <span>Exportar (.ics)</span>
+            </button>
           </div>
         </div>
 
@@ -4082,7 +4088,7 @@
 
           <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px;">
             <!-- 1. Google Calendar para esta Tarefa Específica -->
-            <div id="calTaskSpecificBox" style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px; padding: 12px;">
+            <div id="calTaskSpecificBox" style="display: none; background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px; padding: 12px;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                 <strong style="font-size: 12px; color: #1E40AF;">📅 Prazo Desta Tarefa no Google Agenda</strong>
                 <span id="calTaskDueDateBadge" style="font-size: 9px; background: #DBEAFE; color: #1D4ED8; padding: 2px 6px; border-radius: 4px; font-weight: 700;">Com Prazo</span>
@@ -9613,11 +9619,7 @@
           name: db.currentUser.name || 'Você',
           email: db.currentUser.email || '',
           role: 'ADMIN',
-          avatarUrl: db.currentUser.avatar || db.currentUser.avatarUrl || DEFAULT_PLACEHOLDER_AVATAR
         }] : [];
-        if (!db.teamMembersByTeam) db.teamMembersByTeam = {};
-        db.teamMembersByTeam[data.team.name] = creatorOnlyList;
-        db.teamMembersByTeam[newTeamKey] = creatorOnlyList;
         db.teamUsers = creatorOnlyList;
         db.allUsers = creatorOnlyList;
         projectMembersCache = [...creatorOnlyList];
@@ -15640,12 +15642,11 @@
           if (taskInfo) {
             taskInfo.textContent = `Tarefa: "${task.title}". Sincronize a data de entrega oficial como evento no Google Calendar.`;
           }
+        } else {
+          if (taskBox) taskBox.style.display = 'none';
         }
       } else {
-        if (taskBox) {
-          if (taskBadge) taskBadge.textContent = 'Geral';
-          if (taskInfo) taskInfo.textContent = 'Abra uma tarefa específica nos detalhes para sincronizar seu prazo individualmente.';
-        }
+        if (taskBox) taskBox.style.display = 'none';
       }
 
       renderMyAssignedTasksCalendarSection();
