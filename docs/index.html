@@ -9613,6 +9613,93 @@
         if (!db.teamMembersByTeam) db.teamMembersByTeam = {};
         db.teamMembersByTeam[data.team.name] = creatorOnlyList;
         db.teamMembersByTeam[newTeamKey] = creatorOnlyList;
+        db.teamUsers = creatorOnlyList;
+        db.allUsers = creatorOnlyList;
+        projectMembersCache = [...creatorOnlyList];
+        cachedAvailableUsers = [...creatorOnlyList];
+
+        closeModal('modalCreateTeam');
+        syncTeamSettingsPoliciesAndAutomations(db, data.team.name, data.team.id, teamSettings);
+        saveDB(db, false);
+        showToast(`Time "${data.team.name}" criado com sucesso (${teamSettings.weeklyCapacityHours}h/sem)!`);
+        switchScreen('dashboard', null);
+        setTimeout(() => syncWithBackend(true), 200);
+      } catch (e) {
+        console.error('[Teams Error]', e);
+        showToast('Erro de conexão ao criar time no banco.');
+      }
+    }
+
+    // --- FLUXO 2.1: ENTRAR EM TIME VIA CONVITE / QR CODE (US03) ---
+    function openJoinTeamModal() {
+      document.getElementById('modalJoinTeam').style.display = 'flex';
+    }
+
+    async function submitJoinTeam() {
+      const token = document.getElementById('joinTokenInput').value.trim();
+      if (!token) {
+        showToast('Por favor, informe o token ou nome do convite.');
+        return;
+      }
+
+      const db = getDB();
+      const headers = { 'Content-Type': 'application/json' };
+      if (db.authToken) {
+        headers['Authorization'] = `Bearer ${db.authToken}`;
+      }
+
+      showToast('Validando convite no PostgreSQL...');
+
+      try {
+        const res = await apiFetch('/teams/join', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ token, userId: db.currentUser?.id })
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          showToast(data.error || 'Convite não encontrado ou expirado.');
+          return;
+        }
+
+        const teamName = data.team ? data.team.name : 'Time Sinergia';
+        if (!db.teams) db.teams = [];
+        if (!db.teams.includes(teamName)) db.teams.push(teamName);
+        if (!db.userTeams) db.userTeams = [];
+        if (data.team && !db.userTeams.some(t => t.id === data.team.id)) {
+          db.userTeams.push(data.team);
+        }
+        db.currentTeam = teamName;
+        if (data.team?.id) db.currentTeamId = data.team.id;
+        projectMembersCache = [];
+        cachedAvailableUsers = [];
+        db.teamUsers = [];
+        db.allUsers = [];
+        saveDB(db, false);
+
+        closeModal('modalJoinTeam');
+        showToast(data.message || `Você entrou em "${teamName}".`);
+        switchScreen('dashboard', null);
+        setTimeout(() => syncWithBackend(true), 200);
+      } catch (e) {
+        console.error('[Join Team Error]', e);
+        showToast('Erro ao validar convite no banco de dados.');
+      }
+    }
+
+    let activeInviteToken = '';
+    let activeInviteLink = '';
+    let currentInviteRole = 'EDIT';
+    let qrcodeInstance = null;
+
+    function handleDropdownQRScan() {
+      closeTeamDropdown();
+      openQRScannerModal();
+    }
+
+    function selectInviteRole(role) {
+      currentInviteRole = role;
       document.querySelectorAll('#inviteRoleSelector .invite-role-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.role === role);
       });
